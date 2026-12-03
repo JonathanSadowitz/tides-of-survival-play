@@ -1,6 +1,6 @@
 {
- "version": "8a7ce98864f1",
- "built": "2026-11-26",
+ "version": "ff8aa60bfd3a",
+ "built": "2026-12-03",
  "files": [
   {
    "name": "MAINDAT.WAR",
@@ -317,8 +317,8 @@
   {
    "name": "UNIF.WAR",
    "file": "unif.war",
-   "size": 3494181,
-   "sha": "9881f25fc4157a3e",
+   "size": 4091790,
+   "sha": "e52bd494be80667b",
    "names": [
     "tiles/ForestRegular/ppl",
     "tiles/ForestRegular/vx4",
@@ -364,13 +364,19 @@
     "unit/wolfraider",
     "unit/gnoll",
     "unit/brigand",
+    "hero/danath",
+    "hero/lothar",
+    "hero/zuljin",
+    "unit/femalearcher",
+    "hero/medivh",
+    "icon/port",
     "unit/rifleman",
     "unit/dwarfrifle",
     "unit/bullet"
    ],
    "gz": {
     "file": "unif.war.gz",
-    "size": 1284221
+    "size": 1640110
    }
   },
   {
@@ -466,6 +472,23 @@
    }
   }
  ],
+ "synth": [
+  {
+   "file": "music-synth.js",
+   "size": 506323,
+   "sha": "95416292e5229058"
+  },
+  {
+   "file": "music-worklet.js",
+   "size": 838361,
+   "sha": "c5f3177d4e352505"
+  },
+  {
+   "file": "music.sf3",
+   "size": 2083054,
+   "sha": "7b6d48cdd68835ae"
+  }
+ ],
  "credits": [
   {
    "who": "Blizzard Entertainment",
@@ -499,23 +522,6 @@
    "who": "spessasus",
    "what": "spessasynth_lib MIDI player (Apache-2.0)",
    "url": "https://github.com/spessasus/spessasynth_lib"
-  }
- ],
- "synth": [
-  {
-   "file": "music-synth.js",
-   "size": 506323,
-   "sha": "95416292e5229058"
-  },
-  {
-   "file": "music-worklet.js",
-   "size": 838361,
-   "sha": "c5f3177d4e352505"
-  },
-  {
-   "file": "music.sf3",
-   "size": 2083054,
-   "sha": "7b6d48cdd68835ae"
   }
  ]
 }

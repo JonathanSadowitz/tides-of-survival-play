@@ -1191,7 +1191,7 @@ addEventListener('gamepadconnected', () => { if (G && G.state === 'play') showHu
 addEventListener('gamepaddisconnected', () => { if (G && G.state === 'play') showHudBtns(true); if (menuOpen()) { padHints(); wcify(overlay); } });
 function cycleSpeed() { cfg.opts.speed = SPEEDS[(SPEEDS.indexOf(cfg.opts.speed) + 1) % SPEEDS.length]; saveCfg(); speedIcon(); if (G && G.log) logEvent(`speed ${cfg.opts.speed}`); if (G && G.state === 'play') banner(`Game speed: ${speedName(cfg.opts.speed)}`); }
 // The version: kept in step with package.json. The deploy script stamps BUILD with the commit and date.
-const VERSION = '0.32.0', BUILD = '55cf676 2026-12-03';
+const VERSION = '0.33.0', BUILD = 'ab6d021 2026-12-03';
 const ITCH_URL = 'https://captmurdock.itch.io/tides-of-survival';
 const RUN_LEN = 20 * 60;   // Phase G: 20 minutes (was 15)
 // The first minutes are gentler: enemy numbers, health and damage ease up to full strength over seven minutes,
@@ -1283,7 +1283,7 @@ const SOUND_ROLES = [['s_hit', 'Enemy hit'], ['s_die', 'Orc dies'], ['s_die_ally
 const AUTO_PALETTE = 2;
 const unitR = (e, r1 = 4) => ({ e, mode: 'dir5', r0: 0, r1 });
 const AUTO_ROLES = {
-  hero: unitR(45), hero_lothar: unitR(51), hero_uther: unitR(51), hero_alleria: unitR(53), hero_khadgar: unitR(55),
+  hero: unitR(45), hero_medivh: unitR(55), ally_ranged_f: unitR(53), hero_lothar: unitR(51), hero_uther: unitR(51), hero_alleria: unitR(53), hero_khadgar: unitR(55),
   hero_grom: unitR(46), hero_zuljin: unitR(54), hero_chogall: unitR(52), hero_teron: unitR(58), hero_peasant: unitR(47), hero_peon: unitR(48),
   hero_danath: unitR(45), hero_turalyon: unitR(51), hero_kurdran: unitR(35, 3), hero_kargath: unitR(46), hero_dentarg: unitR(52), hero_guldan: unitR(58), hero_arthas: unitR(51), hero_kilrogg: unitR(46), hero_deathwing: unitR(36, 3),
   basic: unitR(46), fast: unitR(34), tank: unitR(52), ranged: unitR(54), boss: unitR(36, 3),
@@ -1495,7 +1495,7 @@ const ROLE_TEAM = {
 };
 const BOSS_TEAM = { Horde: 'violet', Alliance: 'green' };
 const roleTeam = role => ROLE_TEAM[role] ? TEAM[ROLE_TEAM[role]] : HUMAN_ROLE.test(role) ? TEAM.blue : TEAM.red;
-const HUMAN_ROLE = /^(hero|hero_arthas|hero_lothar|hero_uther|hero_alleria|hero_khadgar|hero_peasant|hero_danath|hero_turalyon|hero_kurdran|ally_(basic|fast|tank|ranged|boss|flyer|scout|siege|elite[123]|boss[123]|caster|ship|ship2|charger|gunner)|transport)$/;
+const HUMAN_ROLE = /^(hero|hero_medivh|hero_arthas|hero_lothar|hero_uther|hero_alleria|hero_khadgar|hero_peasant|hero_danath|hero_turalyon|hero_kurdran|ally_(basic|fast|tank|ranged|ranged_f|boss|flyer|scout|siege|elite[123]|boss[123]|caster|ship|ship2|charger|gunner)|transport)$/;
 function buildAtlas(g, pal, cols) {
   cols = Math.max(1, Math.min(cols, g.count));
   const rows = Math.ceil(g.count / cols);
@@ -1542,13 +1542,22 @@ function upgradeArt(k) {
 // role -> [name in pack/unif.war, the MAINDAT entry it was drawn over]
 const UNIF_ART = {
   hero_chogall: ['hero/chogall', 52], hero_dentarg: ['hero/dentarg', 52],   // Teron keeps Warcraft II's death knight (Jon, 27 November 2026: the purple one looked wrong)
-  hero_khadgar: ['hero/khadgar', 55], hero_lothar: ['hero/utherlothar', 51], hero_arthas: ['hero/arthas', 51], hero_kilrogg: ['hero/kilrogg', 46],
+  hero_khadgar: ['hero/khadgar', 55], hero_lothar: ['hero/lothar', 51],   // Lothar's own red-caped knight since Phase Z (was the shared Uther and Lothar knight)
+  hero_danath: ['hero/danath', 45], hero_zuljin: ['hero/zuljin', 54], hero_medivh: ['hero/medivh', 55], ally_ranged_f: ['unit/femalearcher', 53],   // Phase Z (Jon)
+  hero_arthas: ['hero/arthas', 51], hero_kilrogg: ['hero/kilrogg', 46],
   charger: ['unit/wolfraider', 51], ally_charger: ['hero/knight', 51], gunner: ['unit/rifleman', 54], ally_gunner: ['unit/dwarfrifle', 54],
   gnoll: ['unit/gnoll', 58], ally_gnoll: ['unit/gnoll', 58], brigand: ['unit/brigand', 53], ally_brigand: ['unit/brigand', 53], bullet: ['unit/bullet', 340],
 };
 // Troops that only exist in Unification's art: with Classic sprites (or without the pack) they don't come at all.
 const UNIF_ONLY = ['charger', 'gunner', 'gnoll', 'brigand'];
 const unifCache = {};
+function medivhIcon(icd, n, iw, ih) {   // Phase Z: Medivh's portrait, Unification's grey-bearded wizard; the mage's (frame 14) as a stand-in
+  let d = null; try { d = unif('icon/port'); } catch (e) {}
+  const src = d && Core.isGfu(d) && cfg.opts.sprites !== 'classic' ? [d, 24] : [icd, 14], [g, ix] = src, w = Core.u16(g, 2), hh = Core.u16(g, 4);
+  if (ix >= Core.u16(g, 0)) return;
+  const c = document.createElement('canvas'); c.width = w; c.height = hh;
+  try { c.getContext('2d').putImageData(frameImage(Core.decodeGfuFrame(g, ix, w, hh), w, hh, A.pal), 0, 0); A.icons.medivh = c; } catch (e) {}
+}
 function unifSprite(name) {
   if (name in unifCache) return unifCache[name];
   if (!A.wars['UNIF.WAR']) return null;   // not loaded yet (the pack still on its way): don't remember the miss
@@ -1603,6 +1612,7 @@ function rebuildSprites() {
       const c = document.createElement('canvas'); c.width = iw; c.height = ih;
       try { c.getContext('2d').putImageData(frameImage(Core.decodeGfuFrame(icd, ix, iw, ih), iw, ih, A.pal), 0, 0); A.icons[id] = c; } catch (e) {}
     }
+    medivhIcon(icd, n, iw, ih);
   }
   buildPickups();
   A.sbuf = {};
@@ -2042,7 +2052,7 @@ const WORKER_VOICES = {
 const VOICE_FROM = { lothar: ['lothar', 'u_knight'], uther: ['uther', 'u_paladin'], alleria: ['alleria', 'u_elves'], khadgar: ['khadgar', 'u_mage'],
   grom: ['grom', 'u_grunt'], zuljin: ['zuljin', 'u_troll'], chogall: ['chogall', 'u_ogremage'], teron: ['teron', 'u_dk'], danath: ['danath', 'u_footman'],
   turalyon: ['turalyon', 'u_paladin'], kurdran: ['kurdran', 'u_gryphon'], kargath: ['kargath', 'u_grunt'], dentarg: ['dentarg', 'u_ogremage'],
-  guldan: ['guldan', 'u_dk'], deathwing: ['deathwing', 'u_dragon'], arthas: ['arthas', 'u_paladin'], kilrogg: ['kilrogg', 'u_grunt'], peasant: ['peasant'], peon: ['peon'] };
+  guldan: ['guldan', 'u_dk'], deathwing: ['deathwing', 'u_dragon'], medivh: ['medivh', 'u_mage'], arthas: ['arthas', 'u_paladin'], kilrogg: ['kilrogg', 'u_grunt'], peasant: ['peasant'], peon: ['peon'] };
 const VOICE_KIND = [['what', /what\d*\.wav$/i], ['yes', /ye?s+(sir|sr|r)\d*\.wav$/i], ['pissed', /piss/i], ['ready', /ready\.wav$/i]];
 const vo = { last: 0, buf: new Map(), bags: new Map(), prev: new Map() };
 // Shuffle bag: every line plays once in random order before any repeats, and a new round never opens with the line just played.
@@ -2104,6 +2114,7 @@ const WEAPONS = {
   smite:   { name: 'Holy Smite', desc: 'A pillar of light falls on the toughest enemy near you; each hit heals you a little.', up: ['more damage', 'a second pillar', 'more damage', 'a third pillar'], sig: true },
   hammer:  { name: 'Storm Hammer', desc: 'A hurled hammer whose lightning leaps from enemy to enemy.', up: ['more damage', 'leaps to one more', 'more damage', 'leaps to two more'], sig: true },
   frost:   { name: 'Frost Strike', desc: 'A cone of biting frost ahead of you that slows whatever it touches.', up: ['more damage', 'a longer cone', 'slows for longer', 'a wider cone'], sig: true },
+  arcane:  { name: 'Arcane Missiles', desc: 'Bolts of arcane light that seek out several enemies at once.', up: ['more damage', 'another missile', 'more damage', 'another missile'], sig: true },
   deadeye: { name: 'Deadeye Axe', desc: 'Hurls an axe at the furthest enemy in reach; one throw in four strikes two and a half times as hard.', up: ['more damage', 'a second axe', 'more damage', 'a third axe'], sig: true },
   blades:  { name: 'Bladefist', desc: 'A flurry of quick slashes at whatever is in front of you.', up: ['more damage', 'a third slash', 'wider slashes', 'more damage'], sig: true },
   slam:    { name: 'Ogre Slam', desc: 'Pounds the ground, sending a shockwave out all around you.', up: ['more damage', 'a wider wave', 'more damage', 'a second wave'], sig: true },
@@ -2127,6 +2138,7 @@ const EVOS = {
   smite:    { p: 'heal',     name: 'Wrath of the Light',  desc: 'Six pillars at a time, and each heals more.' },
   hammer:   { p: 'haste',    name: 'Thunderclap',         desc: 'The lightning leaps through up to eight enemies, twice as fast.' },
   frost:    { p: 'armour',   name: 'Frostmourne',         desc: 'A ring of frost bursts from you every second, slowing everything near.' },
+  arcane:   { p: 'dur',      name: "Guardian's Wrath",    desc: 'Eight missiles at a time, each striking twice as hard.' },
   deadeye:  { p: 'might',    name: 'Eye of the Hollow',   desc: 'Four axes at a time, every one a deadly throw.' },
   blades:   { p: 'might',    name: 'Bladestorm',          desc: 'A ring of blades spins around you without pause.' },
   slam:     { p: 'area',     name: 'Earthshatter',        desc: 'Three waves, each far wider and harder.' },
@@ -2164,6 +2176,7 @@ function evoStats(id) {
     case 'blades': return 'A ring of blades, 26 damage to everything within 55, five times a second.';
     case 'frost': return 'A ring of frost, 50 damage within 80, slowing for 2 s, every second.';
     case 'deadeye': return '4 axes of 90 damage at the furthest enemies, every 1.4 s.';
+    case 'arcane': return '8 seeking missiles of 40 damage, every 0.9 s.';
     case 'slam': return '3 waves of 90 damage out to about 150.';
     case 'whirl': return '3 whirlwinds, 14 damage four times a second, lasting 8 s.';
     case 'breath': return '70 damage in a ring of fire out to about 95, every 0.9 s.';
@@ -2204,6 +2217,9 @@ const HEROES = {
              sig: 'Hunger of the Blade', sigDesc: 'Every kill heals 0.25 health; his frost slows what it hits.', killHeal: 0.25 },
   kilrogg: { name: 'Kilrogg Deadeye', side: 'Horde', unit: 'Grunt', col: '#8a5a3a', start: 'deadeye', hp: 145, speed: 76, armour: 1,
              sig: 'Bleeding Hollow', sigDesc: '+30% pickup range, and 10% faster attacks.', magnet: 1.3, haste: 0.9 },
+  // Medivh (Phase Z, Jon): the last Guardian of Tirisfal, who opened the Dark Portal. Secret until someone wins there.
+  medivh: { name: 'Medivh', side: 'Alliance', unit: 'Mage', col: '#3f7a4a', start: 'arcane', hp: 95, speed: 74, armour: 0, secret: 'medivh',
+             sig: 'Guardian of Tirisfal', sigDesc: '12% faster attacks and +10% area of effect.', haste: 0.88, area: 1.1 },
   // Deathwing: unlocked by slaying him as the final boss.
   deathwing: { name: 'Deathwing', side: 'Horde', unit: 'Dragon', col: '#3a3a3a', start: 'breath', hp: 260, speed: 70, armour: 3, fly: true, secret: 'deathwing',
              sig: 'Aspect of Death', sigDesc: 'Flies over trees and water, with 3 armour and great health.' },
@@ -2257,7 +2273,7 @@ const UNION_MUL = 1.15;
 const ROLE_NAMES = { close: 'Close', ranged: 'Ranged', crowd: 'Crowd', boss: 'Boss-killer', defence: 'Defensive', summon: 'Summon', zone: 'Zone' };
 for (const [id, role, tags] of [['sword', 'close', ''], ['arrows', 'ranged', 'missile amount'], ['axes', 'crowd', 'missile amount'], ['aura', 'defence', ''],
   ['fireball', 'crowd', 'missile amount'], ['ballista', 'boss', 'missile'], ['runes', 'zone', 'amount duration'], ['coil', 'defence', 'missile amount'],
-  ['cleave', 'close', ''], ['shield', 'defence', ''], ['smite', 'boss', 'amount'], ['hammer', 'crowd', 'missile'], ['frost', 'close', ''], ['deadeye', 'boss', 'missile amount'],
+  ['cleave', 'close', ''], ['shield', 'defence', ''], ['smite', 'boss', 'amount'], ['hammer', 'crowd', 'missile'], ['frost', 'close', ''], ['deadeye', 'boss', 'missile amount'], ['arcane', 'crowd', 'missile amount'],
   ['blades', 'close', ''], ['slam', 'crowd', ''], ['whirl', 'zone', 'amount duration'], ['breath', 'close', ''], ['pick', 'close', ''],
   ['lightning', 'boss', 'missile amount'], ['flameshield', 'defence', 'amount duration'], ['polymorph', 'crowd', 'missile amount'], ['raisedead', 'summon', 'amount duration'],
   ['cannon', 'crowd', 'missile amount'], ['sappers', 'crowd', 'amount'], ['oil', 'zone', 'duration'], ['flier', 'summon', 'missile amount'], ['tower', 'summon', 'missile amount duration'],
@@ -2314,7 +2330,7 @@ function unlockWeapons(max) {
 const FAV = { lothar: ['ballista', 'tower'], uther: ['sword', 'flameshield'], alleria: ['tower', 'flier'], khadgar: ['lightning', 'polymorph'],
   grom: ['axes', 'sappers'], zuljin: ['oil', 'runes'], chogall: ['fireball', 'sappers'], teron: ['raisedead', 'runes'], danath: ['sword', 'tower'],
   turalyon: ['aura', 'flameshield'], kurdran: ['lightning', 'flier'], kargath: ['axes', 'oil'], dentarg: ['runes', 'cannon'], guldan: ['coil', 'raisedead'],
-  arthas: ['sword', 'lightning'], kilrogg: ['axes', 'cannon'], deathwing: ['fireball', 'flier'], peasant: ['tower', 'cannon'], peon: ['sappers', 'oil'] };
+  arthas: ['sword', 'lightning'], kilrogg: ['axes', 'cannon'], deathwing: ['fireball', 'flier'], medivh: ['fireball', 'polymorph'], peasant: ['tower', 'cannon'], peon: ['sappers', 'oil'] };
 const FAV_DMG = 1.15;
 const favOf = id => FAV[id] || [];
 // Rare weapons only come late in a run; then a thin chance on each card.
@@ -2370,7 +2386,7 @@ const HERO_UNLOCKS = {
   kilrogg:  { cost: 2400, goal: 'Survive 10:00 in Durotar', done: () => (P_().lv.durotar || 0) >= 600, left: () => fmtTime(600 - (P_().lv.durotar || 0)) + ' to go', best: () => `best ${fmtTime(P_().lv.durotar || 0)}` },
 };
 const rosterDone = () => Object.keys(HERO_UNLOCKS).every(id => meta.heroes.includes(id));   // every hero you can earn or buy
-const heroOpen = id => (HEROES[id] && HEROES[id].secret ? (HEROES[id].secret === 'deathwing' ? !!meta.deathwing : meta.secret || rosterDone()) : START_HEROES.includes(id) || meta.heroes.includes(id));
+const heroOpen = id => (HEROES[id] && HEROES[id].secret ? (HEROES[id].secret === 'deathwing' ? !!meta.deathwing : HEROES[id].secret === 'medivh' ? !!meta.medivh : meta.secret || rosterDone()) : START_HEROES.includes(id) || meta.heroes.includes(id));
 const heroShown = id => !HEROES[id].secret || heroOpen(id);   // the secret heroes don't exist until they're unlocked
 // The first time the whole roster is unlocked, the workers put down their tools. Returns true just that once.
 function revealSecret() { if (meta.secret || !rosterDone()) return false; meta.secret = true; saveMeta(); setTimeout(() => heroVoice('done', 1, 'peasant') || heroVoice('ready', 1, 'peasant'), 900); return true; }
@@ -2449,6 +2465,7 @@ function recordProgress() {
   if (p.sinceHero >= HERO_GAP) for (const [id, U] of Object.entries(HERO_UNLOCKS)) if (!isPrisoner(id) && !meta.heroes.includes(id) && U.done()) { meta.heroes.push(id); got.push(id); p.sinceHero = 0; break; }
   G.revealed = revealPrisoners();
   if (G.slewDeathwing && !meta.deathwing) { meta.deathwing = true; got.push('deathwing'); }
+  if (G.won && G.LV.id === 'portal' && !meta.medivh) { meta.medivh = true; got.push('medivh'); }   // a win at the Dark Portal
   if (revealSecret()) got.push(...SECRET);
   return got;
 }
@@ -2475,6 +2492,7 @@ function catchUpUnlocks() {
   for (const [id, U] of Object.entries(HERO_UNLOCKS)) if (!isPrisoner(id) && !meta.heroes.includes(id) && U.done()) { meta.heroes.push(id); got.push(HEROES[id].name); }
   for (const id of revealPrisoners()) got.push(`${HEROES[id].name}, held prisoner: free him from ${anSide(enemyOf(HEROES[id].side))} fortress`);
   while (meta.unlocked + 1 < LEVELS.length && (P_().lv[LEVELS[meta.unlocked].id] || 0) >= UNLOCK_T) { meta.unlocked++; got.push(LEVELS[meta.unlocked].name); }
+  if (mstat().winsOn && mstat().winsOn.portal && !meta.medivh) { meta.medivh = true; got.push('Medivh, a secret hero'); }
   if (got.length) saveMeta();
   return got;
 }
@@ -3374,6 +3392,7 @@ function spawnEnemy(type, x, y, boss) {
     dmg: T.dmg * (1 + tp / 600) * (0.6 + 0.4 * EASE(t)) * (bossK < 1 ? 0.7 : 1) * (boss && boss.final ? BOSS_HIT.final : G.final ? FINAL.dmg : 1) * (1 + LATE.dmg * pushK(t)) * (1 - GRACE.dmg * (G.grace || 0) * Math.max(0, 1 - t / GRACE.until)), r: T.r, xp: T.xp, range: T.range, atkT: 0, swing: 0, flash: 0, kx: 0, ky: 0,
     shootT: rnd(1, 3), sigT: 3, dir: 4, t: rnd(0, 5), fly: !!(T.fly || (boss && boss.fly && A.sprites[boss.sprite])), free, elite: !!T.elite };
   if (boss) { e.boss = boss.n; e.bid = boss.id; e.sig = boss.sig; e.drop = boss.drop; if (boss.final) e.spd *= BOSS_HIT.spd; e.final = !!boss.final; e.minion = boss.minion; e.name = bossName(boss); }
+  if (type === 'ranged' && !boss && G.HD.side === 'Horde' && cfg.opts.sprites !== 'classic' && A.sprites.ally_ranged_f && Math.random() < 0.5) e.skin = 'ranged_f';   // Phase Z: half the Alliance's archers are women (Math.random: looks only, so the bot's dice are untouched)
   if (e.elite || boss) { seeFoe(boss ? 'b:' + boss.id : type); if (e.elite) banner(`An elite ${FOES[type][foeSide()]} has joined the fight!`); }
   G.enemies.push(e); return e;
 }
@@ -3588,11 +3607,11 @@ function nearest(n, maxD) {
   arr.sort((a, b) => a[0] - b[0]);
   return arr.slice(0, n).map(a => a[1]);
 }
-const CD = { coil: 1.2, sword: 1.0, arrows: 0.75, axes: 1.8, fireball: 2.4, ballista: 2.8, runes: 3.2, cleave: 1.3, pick: 0.6, shield: 1.2, smite: 1.6, hammer: 1.1, blades: 0.55, slam: 2.6, whirl: 4.0, breath: 1.2, frost: 1.3, deadeye: 1.7,
+const CD = { arcane: 1.1, coil: 1.2, sword: 1.0, arrows: 0.75, axes: 1.8, fireball: 2.4, ballista: 2.8, runes: 3.2, cleave: 1.3, pick: 0.6, shield: 1.2, smite: 1.6, hammer: 1.1, blades: 0.55, slam: 2.6, whirl: 4.0, breath: 1.2, frost: 1.3, deadeye: 1.7,
   lightning: 1.4, polymorph: 4.5, raisedead: 5, cannon: 2.6, sappers: 4, oil: 2.4, tower: 7, broadside: 7, torpedo: 2.2 };
 // Death Coil healing is capped per second, so piling on coils can't make you unkillable.
 const COIL_HEAL_PER_S = 3;
-const CD_EVO = { arrows: 0.65, fireball: 2.0, ballista: 1.1, cleave: 1.1, pick: 0.35, shield: 1.2, smite: 1.3, hammer: 0.7, blades: 0.2, slam: 2.0, whirl: 4.5, breath: 0.9, frost: 1.0, deadeye: 1.4, lightning: 1.0, polymorph: 4, raisedead: 4.5, cannon: 2.0, sappers: 3.5, oil: 1.6, tower: 6 };
+const CD_EVO = { arcane: 0.9, arrows: 0.65, fireball: 2.0, ballista: 1.1, cleave: 1.1, pick: 0.35, shield: 1.2, smite: 1.3, hammer: 0.7, blades: 0.2, slam: 2.0, whirl: 4.5, breath: 0.9, frost: 1.0, deadeye: 1.4, lightning: 1.0, polymorph: 4, raisedead: 4.5, cannon: 2.0, sappers: 3.5, oil: 1.6, tower: 6 };
 function fire(id, l) {
   const h = G.hero, ar = h.area;
   if (NEW_W.has(id)) return fireNew(id, l);
@@ -3632,6 +3651,8 @@ function fire(id, l) {
     const range = (52 + 6 * l + (l >= 3 ? 10 : 0)) * ar, dmg = 18 + 7 * (l - 1) + (l >= 5 ? 6 : 0), arc = l >= 5 ? 1.6 : 1.15, slow = l >= 4 ? 2.2 : 1.4;
     const tg = nearest(1, range + 30)[0], a = tg ? Math.atan2(tg.y - h.y, tg.x - h.x) : h.face;
     frostCone(a, range, arc, dmg, slow);
+  } else if (id === 'arcane') {   // Medivh: missiles that seek out different enemies
+    arcaneBolts(3 + (l >= 2) + (l >= 4) + AMT(id), 12 + 5 * (l - 1) + (l >= 5 ? 6 : 0));
   } else if (id === 'deadeye') {   // Kilrogg: axes at the furthest enemies in reach, one in four a deadly throw
     const n = 1 + (l >= 2) + (l >= 4) + AMT(id), dmg = 20 + 7 * (l - 1) + (l >= 5 ? 8 : 0), R = 260 * ar;
     const pool = []; query(h.x, h.y, R, e => { if (!e.dead && !e.static && Math.hypot(e.x - h.x, e.y - h.y) < R) pool.push(e); });
@@ -3777,6 +3798,7 @@ function fireEvo(id) {
   if (id === 'hammer') { chain(8, 60); return true; }   // Thunderclap
   if (id === 'blades') { arcHit(0, 55 * ar, TAU, 26, 30); return true; }   // Bladestorm
   if (id === 'frost') { frostCone(0, 80 * ar, TAU, 50, 2); return true; }   // Frostmourne
+  if (id === 'arcane') { arcaneBolts(8 + AMT(id), 40); return true; }   // Guardian's Wrath
   if (id === 'deadeye') {   // Eye of the Hollow: four deadly axes at the furthest
     const R = 300 * ar, pool = []; query(h.x, h.y, R, e => { if (!e.dead && !e.static && Math.hypot(e.x - h.x, e.y - h.y) < R) pool.push(e); });
     pool.sort((a, b) => Math.hypot(b.x - h.x, b.y - h.y) - Math.hypot(a.x - h.x, a.y - h.y));
@@ -4073,9 +4095,14 @@ function tickWeapon(id, w, dt, key) {
       for (let i = n0; i < G.shots.length; i++) { const sh = G.shots[i]; sh.w ||= key; if (wTag(id, 'missile')) sh.life *= REACH(); if (sh.k === 'rune') sh.life *= DUR(); }
       for (let i = wh0; i < (G.whirls || []).length; i++) { G.whirls[i].w ||= key; G.whirls[i].life *= DUR(); }
       const tg = ['sword', 'axes', 'cleave', 'shield', 'blades', 'breath', 'slam', 'frost'].includes(id) ? null : nearest(1, 300)[0], a = tg ? Math.atan2(tg.y - h.y, tg.x - h.x) : h.face;
-      h.atkT = HSWING; h.atkDir = dirOf(Math.cos(a), Math.sin(a)); const snd = { lightning: 's_coil', polymorph: 's_coil', oil: 's_fire', torpedo: 's_bow', sword: 's_sword', cleave: 's_sword', pick: 's_sword', shield: 's_sword', blades: 's_sword', hammer: 's_axe', slam: 's_boom', breath: 's_fire', smite: 's_coil', arrows: 's_bow', axes: 's_axe', coil: 's_coil', ballista: 's_bow' }[id]; if (snd) sfx(snd, 0.1); }
+      h.atkT = HSWING; h.atkDir = dirOf(Math.cos(a), Math.sin(a)); const snd = { arcane: 's_coil', lightning: 's_coil', polymorph: 's_coil', oil: 's_fire', torpedo: 's_bow', sword: 's_sword', cleave: 's_sword', pick: 's_sword', shield: 's_sword', blades: 's_sword', hammer: 's_axe', slam: 's_boom', breath: 's_fire', smite: 's_coil', arrows: 's_bow', axes: 's_axe', coil: 's_coil', ballista: 's_bow' }[id]; if (snd) sfx(snd, 0.1); }
     } finally { G.curW = null; }
   }
+}
+function arcaneBolts(n, dmg) {
+  const h = G.hero, ts = nearest(n, 320);
+  for (let i = 0; i < n; i++) { const a = h.face + (i - (n - 1) / 2) * (TAU / Math.max(n, 6));
+    G.shots.push({ k: 'arcane', role: 'spell', x: h.x, y: h.y, vx: Math.cos(a) * 150, vy: Math.sin(a) * 150, dmg, pierce: 1, life: 2.6, r: 4, target: ts[i % Math.max(1, ts.length)] || null }); }
 }
 function updateShots(dt) {
   const h = G.hero;
@@ -4095,7 +4122,7 @@ function updateShots(dt) {
       const sp = Math.hypot(s.vx, s.vy); if (sp > 260) { s.vx *= 260 / sp; s.vy *= 260 / sp; }
       if (d < 9) { s.dead = true; continue; }
     }
-    if (s.k === 'coil' || s.k === 'torp') {
+    if (s.k === 'coil' || s.k === 'torp' || s.k === 'arcane') {
       if (!s.target || s.target.dead) s.target = s.k === 'torp' ? toughest(320) : nearest(1, 300)[0] || null;
       if (s.target) {
         const dx = s.target.x - s.x, dy = s.target.y - s.y, d = Math.hypot(dx, dy) || 1;
@@ -4539,7 +4566,7 @@ const FLY_UP = 12;   // fliers are drawn this far above their shadow
 function drawEnemy(e) {
   if (e.static) return drawBuilding(e);
   const own = e.sprite && (A.sprites[e.sprite + '~boss'] ? e.sprite + '~boss' : A.sprites[e.sprite] ? e.sprite : null);   // a boss in its side's boss colour
-  const x = e.x - camX, y = e.y - camY, up = e.fly ? FLY_UP : 0, role = own || foeSprite(e.role || e.type), sp = A.sprites[role];
+  const x = e.x - camX, y = e.y - camY, up = e.fly ? FLY_UP : 0, role = own || foeSprite(e.skin || e.role || e.type), sp = A.sprites[role];
   const oldScale = sp && sp.scale; if (sp && own && e.scale) sp.scale = e.scale;   // a hero's own sprite, at boss size
   try { return drawEnemyAt(e, x, y, up, role, sp); } finally { if (sp) sp.scale = oldScale; }
 }
@@ -5528,6 +5555,7 @@ const BIOS = {
   guldan: "The warlock who made the Shadow Council and gave the Horde its ogre-mages and death knights. Gul'dan serves only himself, and in the Second War he turned on the Horde to seek the Tomb of Sargeras.",
   peasant: "Nobody writes songs about the people who cut the wood and dig the gold, yet every keep, farm and tower in Lordaeron was raised by peasants like this one. Give them time and gold, and they grow tougher than any knight.",
   peon: "Every Horde fortress was built on the backs of peons, worked hard and thanked rarely. This one has watched every battle from the woodpile and learned a thing or two.",
+  medivh: 'The last Guardian of Tirisfal, the most powerful mage of his age, whose mind was not wholly his own. It was Medivh who called the orcs to Azeroth and opened the Dark Portal. Some say he never truly died.',
   deathwing: 'The black Dragon Aspect, who walked among the nobles of Lordaeron in human form while plotting its ruin. Defeated at last, his fire now answers to you.',
 };
 const BOOK_TABS = [['weapons', 'Weapons'], ['passives', 'Passives'], ['evos', 'Evolutions'], ['heroes', 'Heroes'], ['foes', 'Foes'], ['ach', 'Achievements']];
@@ -5875,6 +5903,7 @@ function weaponStats(id, l) {
     case 'smite': return `${pl(1 + (l >= 3) + (l >= 5), 'pillar')} of ${36 + 12 * (l - 1) + (l >= 4 ? 10 : 0)} damage, healing 1 each.`;
     case 'hammer': return `${18 + 6 * (l - 1) + (l >= 4 ? 6 : 0)} damage, leaping through ${pl(2 + (l >= 3) + (l >= 5) * 2, 'enemy', 'enemies')}.`;
     case 'frost': return `${18 + 7 * (l - 1) + (l >= 5 ? 6 : 0)} damage, reach ${52 + 6 * l + (l >= 3 ? 10 : 0)}, slows for ${l >= 4 ? 2.2 : 1.4} s.`;
+    case 'arcane': return `${pl(3 + (l >= 2) + (l >= 4), 'missile', 'missiles')} of ${12 + 5 * (l - 1) + (l >= 5 ? 6 : 0)} damage, each seeking a different enemy.`;
     case 'deadeye': return `${pl(1 + (l >= 2) + (l >= 4), 'axe', 'axes')} of ${20 + 7 * (l - 1) + (l >= 5 ? 8 : 0)} damage at the furthest enemies; one in four hits two and a half times as hard.`;
     case 'blades': return `${pl(2 + (l >= 3), 'slash', 'slashes')} of ${6 + 2.5 * (l - 1) + (l >= 5 ? 3 : 0)} damage, reach ${32 + 2 * l}.`;
     case 'slam': return `${14 + 6 * (l - 1) + (l >= 4 ? 6 : 0)} damage out to ${56 + 5 * l + (l >= 3 ? 10 : 0)}${l >= 5 ? ', twice' : ''}.`;
@@ -5927,7 +5956,7 @@ Object.assign(ITEM_ICONS, {
   'w:tower': 75, 'w:tower.orc': 77, 'e:tower': 76, 'e:tower.orc': 78,                      // guard towers; Cannon Tower, the cannon towers
   'w:whirl': 104, 'e:whirl': 104, 'p:area': 184,                                           // the whirlwind; Tempest, the circling arrows
   'e:fireball': 101, 'w:frost': 105, 'e:frost': 105, 'e:axes': 129, 'w:deadeye': 137, 'e:deadeye': 137,
-  'e:slam': 113, 'c:vigour': 123, 'e:cleave': 121, 'e:shield': 164, 'e:breath': 94, 'e:u_purge': 8,
+  'w:arcane': 111, 'e:arcane': 111, 'e:slam': 113, 'c:vigour': 123, 'e:cleave': 121, 'e:shield': 164, 'e:breath': 94, 'e:u_purge': 8,
 });
 const iconKey = (kind, id) => { let k = kind + ':' + id; if (kind === 'w' && (WEAPONS[id] && WEAPONS[id].union || G && G.weapons[id] && G.weapons[id].evo)) k = 'e:' + id; return curSide() === 'Horde' && ITEM_ICONS[k + '.orc'] != null ? k + '.orc' : k; };
 const iconUrls = {};
@@ -6063,7 +6092,7 @@ function endRun(won) {
     ${deathRecap()}
     ${unlocked || G.newHeroes.length || G.newWeapons.length ? `<h3 class="chestgold">Unlocked</h3>${[unlocked && `New battlefield: ${unlocked}`, ...G.newHeroes.filter(id => !HEROES[id].secret).map(id => `New hero: ${HEROES[id].name}`), ...G.newWeapons.map(id => `New weapon in the armoury: ${WEAPONS[id].name}${WEAPONS[id].side ? ` (${WEAPONS[id].side} heroes)` : ''}`),
       G.newHeroes.includes('peasant') && 'Someone has been watching from the woodpile. Secret heroes: the Peasant and the Peon!',
-      G.newHeroes.includes('deathwing') && 'Deathwing has fallen, and now he answers to you. Secret hero: Deathwing!'].filter(Boolean).map(t => `<p class="sub chestgold unl">${t}</p>`).join('')}` : ''}
+      G.newHeroes.includes('deathwing') && 'Deathwing has fallen, and now he answers to you. Secret hero: Deathwing!', G.newHeroes.includes('medivh') && 'The Portal is held, and the one who opened it steps out of the shadows. Secret hero: Medivh!'].filter(Boolean).map(t => `<p class="sub chestgold unl">${t}</p>`).join('')}` : ''}
     ${fortNews().map(t => `<p class="sub chestgold unl">${t}</p>`).join('')}
     ${G.newAch.length ? `<h3 class="chestgold">Achievements</h3>${G.newAch.map(a => `<p class="sub chestgold unl">${a.name}: ${a.desc} +${a.gold} gold</p>`).join('')}` : ''}
     ${nextUp().map(t => `<p class="help nextup">${t}</p>`).join('')}</div><div class="endr">${runBreakdown()}</div></div>
