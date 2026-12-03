@@ -23,7 +23,7 @@
   :root{--tacoH:0px;--vh:1dvh}
   #taco{position:fixed;left:0;right:0;bottom:0;height:var(--tacoH);display:none;z-index:12;background:#120d08;border-top:3px solid #8a6a2a;touch-action:none}
   body.taco #taco{display:block;top:var(--gameH);bottom:auto} body.taco #overlay{bottom:auto;height:var(--gameH);padding-bottom:12px} body.taco .hinfo{max-height:calc(30 * var(--vh))} body.taco .cards .card:not(.sel) .ds{display:none} body.taco .cards .card{padding-top:6px;padding-bottom:6px} body.taco .cards{gap:6px}
-  body.taco .lvlrow{gap:6px} body.taco .lvlrow .opt{min-height:40px;padding:4px 6px} body.taco #overlay h2{margin:2px 0 6px}
+  body.taco .lvlrow{gap:6px;flex-wrap:nowrap;margin-top:8px} body.taco .lvlrow .opt{min-height:40px;padding:4px 6px;min-width:0;flex:1 1 0} body.taco .cards .card .cicon{width:36px;height:36px} body.taco .padhints{margin-top:6px} body.taco #overlay h2{margin:2px 0 6px}
   .padhints{margin:10px 0 0;text-align:center;color:#c9b88a;white-space:pre-wrap}
   #overlay::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#000;z-index:11;pointer-events:none}   /* menus scroll under a black band, never under the clock */
   body.tacofit #taco{border-top-color:#ffd24a;box-shadow:0 -3px 0 #ffd24a} #taco svg{display:block;width:100%;height:100%}
@@ -133,7 +133,7 @@
   .panel.tight .cards{gap:6px}
   .panel.tight button.card{padding:6px 10px}
   .panel.tight .opts.set{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}
-  .panel.tight .opts.set [data-back]{grid-column:1 / -1;justify-self:center}
+  .panel.tight .opts.set [data-back]{grid-column:1 / -1;justify-self:center} .panel.tight .opts.set [data-back]:nth-child(even){grid-column:auto;justify-self:stretch}   /* fills an odd last row rather than adding one */
   .pathrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
   .pathrow code{font-size:14px;flex:1;min-width:0;word-break:break-all;user-select:all;-webkit-user-select:all}
   .pathrow .muted{flex-basis:100%}
@@ -266,7 +266,7 @@
 <button id="pauseBtn" aria-label="Pause">II</button>
 <button id="speedBtn" aria-label="Game speed: Normal"></button>
 <div id="overlay"></div>
-<div id="taco" aria-hidden="true"></div>
+<div id="taco"></div>
 
 <div id="lab">
   <header>
@@ -803,14 +803,14 @@ const ICON_ENTRY = 356, HERO_ICONS = { lothar: 32, uther: 34, alleria: 187, khad
 /* ---------- levels and permanent upgrades ---------- */
 // Each level uses one of the game's tilesets: palette, megatiles, minitiles and tile table entries in MAINDAT.WAR.
 const LEVELS = [
-  { id: 'forest', name: 'Elwynn Forest', blurb: 'Rolling forest and lakes. A good place to start.', skin: 'ForestRegular', ts: [2, 3, 4, 5], ground: '#34501f',
+  { id: 'forest', name: 'Elwynn Forest', blurb: 'Rolling forest and lakes.', skin: 'ForestRegular', ts: [2, 3, 4, 5], ground: '#34501f',
     bld: { pal: 2, human: [92, 104, 80, 100, 102, 96, 108], orc: [93, 105, 81, 101, 103, 97, 109] }, sea: { human: [108, 110, 112], orc: [109, 111, 113] }, gen: { clearings: 20, rmin: 9, rmax: 15, lane: 1, loops: 0.35, lakes: 0.35, forestLakes: 4, trees: 0.53, fine: 0.55, rocks: 0.9, dark: 0.3, camps: 0.75 }, hp: 1, late: 1.5, mix: {} },
   // Phase R (Jon: new battlefields mixed in among the early ones). Each has one twist.
   // Duskwood: night falls for good; you see only what your torch lights (LV.night).
   { id: 'dusk', name: 'Duskwood', blurb: 'A forest of endless night. You see only what your torch lights, and gnolls hunt in the dark.', skin: 'NocturnValley', ts: [2, 3, 4, 5], ground: '#1c2a1a',
     bld: { pal: 2, human: [92, 104, 80, 100, 102, 96, 108], orc: [93, 105, 81, 101, 103, 97, 109] }, sea: { human: [108, 110, 112], orc: [109, 111, 113] }, night: { r: 230 },
     gen: { clearings: 20, rmin: 9, rmax: 14, lane: 1, loops: 0.4, lakes: 0.3, forestLakes: 3, trees: 0.5, fine: 0.5, rocks: 0.9, dark: 0.35, camps: 0.75 }, hp: 1.1, mix: {} },
-  { id: 'winter', name: 'Alterac Mountains', blurb: 'Frozen lakes and snowbound pines. Tougher foes march here.', skin: 'Glacier', ts: [18, 19, 20, 21], ground: '#b9c4cc',
+  { id: 'winter', name: 'Alterac Mountains', blurb: 'Frozen lakes and snowbound pines.', skin: 'Glacier', ts: [18, 19, 20, 21], ground: '#b9c4cc',
     bld: { pal: 18, human: [134, 146, 169, 142, 144, 138, 150], orc: [135, 147, 170, 143, 145, 139, 151] }, sea: { human: [150, 152, 154], orc: [151, 153, 155] }, gen: { clearings: 20, rmin: 10, rmax: 17, lane: 1.2, loops: 0.4, lakes: 0.3, forestLakes: 3, trees: 0.53, rocks: 0.86, dark: 0.3, camps: 0.75 }, hp: 1.45, mix: { tank: 1.5 } },   // hp was 1.3: no harder than Elwynn Forest for the bots (20 November 2026)
   // Stranglethorn Vale: a jungle crawling with creeps: gnoll packs twice as often and twice the brigands (LV.creeps).
   { id: 'stv', name: 'Stranglethorn Vale', blurb: 'Steaming jungle, thick with gnoll packs and brigands after your gold.', skin: 'Jungle', ts: [2, 3, 4, 5], ground: '#2f5a1c',
@@ -822,13 +822,13 @@ const LEVELS = [
   { id: 'durotar', name: 'Durotar', blurb: 'Sunbaked badlands. Squads of riders sweep in from the dust and charge.', skin: 'DesertWooW', ts: [10, 11, 12, 13], ground: '#a8844c',
     bld: { pal: 10, human: [173, 104, 80, 100, 175, 96, 108], orc: [174, 105, 81, 101, 176, 97, 109] }, sea: { human: [108, 110, 112], orc: [109, 111, 113] }, raids: { from: 120, every: 70, squad: 3 },
     gen: { clearings: 20, rmin: 10, rmax: 15, lane: 1.2, loops: 0.45, lakes: 0.1, forestLakes: 1, trees: 0.56, rocks: 0.75, dark: 0.35, camps: 0.75 }, hp: 1.8, mix: { charger: 2, fast: 1.2 } },
-  { id: 'swamp', name: 'Swamp of Sorrows', blurb: 'Murky water and twisted trees. Only the hardiest survive.', skin: 'OrcSwamp', ts: [438, 439, 440, 441], ground: '#3f4a2a',
+  { id: 'swamp', name: 'Swamp of Sorrows', blurb: 'Murky water and twisted trees.', skin: 'OrcSwamp', ts: [438, 439, 440, 441], ground: '#3f4a2a',
     bld: { pal: 438, human: [479, 491, 80, 487, 489, 483, 495], orc: [480, 492, 81, 488, 490, 484, 496] }, sea: { human: [495, 497, 499], orc: [496, 498, 500] }, gen: { clearings: 20, rmin: 9, rmax: 15, lane: 1, loops: 0.35, lakes: 0.55, forestLakes: 6, trees: 0.5, rocks: 0.9, dark: 0.35, camps: 0.75 }, hp: 2, mix: { ranged: 1.6, tank: 1.3 } },
   // Northrend: blizzards sweep in, slowing everyone (LV.storm).
   { id: 'north', name: 'Northrend', blurb: 'The frozen north. Blizzards sweep in and slow everything to a crawl, you included.', skin: 'SnowStorm', ts: [18, 19, 20, 21], ground: '#dfe6ea',
     bld: { pal: 18, human: [134, 146, 169, 142, 144, 138, 150], orc: [135, 147, 170, 143, 145, 139, 151] }, sea: { human: [150, 152, 154], orc: [151, 153, 155] }, storm: { every: 75, first: 50, len: 16, slow: 0.7 },
     gen: { clearings: 20, rmin: 10, rmax: 16, lane: 1.1, loops: 0.4, lakes: 0.35, forestLakes: 3, trees: 0.53, rocks: 0.86, dark: 0.3, camps: 0.75 }, hp: 2.1, mix: { tank: 1.4, flyer: 1.3 } },
-  { id: 'portal', name: 'The Dark Portal', blurb: 'The blasted lands round the Dark Portal. Stay near it and troops pour through, faster the longer you linger.', skin: 'Hell', ts: [438, 439, 440, 441], ground: '#5e3e2c',
+  { id: 'portal', name: 'The Dark Portal', blurb: 'The blasted lands round the Dark Portal.', skin: 'Hell', ts: [438, 439, 440, 441], ground: '#5e3e2c',
     bld: { pal: 438, human: [479, 491, 80, 487, 489, 483, 495], orc: [480, 492, 81, 488, 490, 484, 496] }, sea: { human: [495, 497, 499], orc: [496, 498, 500] }, portal: { entry: 185 },
     gen: { clearings: 20, rmin: 9, rmax: 14, lane: 1.1, loops: 0.45, lakes: 0.15, forestLakes: 1, trees: 0.54, rocks: 0.72, dark: 0.4, camps: 0.7, portal: { x: 26, y: 18, r: 15 } }, hp: 2.4, mix: { tank: 1.3, ranged: 1.2 } },
   { id: 'quel', name: "Quel'Thalas", blurb: 'The elves\' ancient forest: dense woods and narrow paths, with archers and trolls hiding among the trees.', skin: 'SunsetValley', ts: [2, 3, 4, 5], ground: '#2c4a1c',
@@ -1191,7 +1191,7 @@ addEventListener('gamepadconnected', () => { if (G && G.state === 'play') showHu
 addEventListener('gamepaddisconnected', () => { if (G && G.state === 'play') showHudBtns(true); if (menuOpen()) { padHints(); wcify(overlay); } });
 function cycleSpeed() { cfg.opts.speed = SPEEDS[(SPEEDS.indexOf(cfg.opts.speed) + 1) % SPEEDS.length]; saveCfg(); speedIcon(); if (G && G.log) logEvent(`speed ${cfg.opts.speed}`); if (G && G.state === 'play') banner(`Game speed: ${speedName(cfg.opts.speed)}`); }
 // The version: kept in step with package.json. The deploy script stamps BUILD with the commit and date.
-const VERSION = '0.31.0', BUILD = '35d6e52 2026-11-27';
+const VERSION = '0.32.0', BUILD = '55cf676 2026-12-03';
 const ITCH_URL = 'https://captmurdock.itch.io/tides-of-survival';
 const RUN_LEN = 20 * 60;   // Phase G: 20 minutes (was 15)
 // The first minutes are gentler: enemy numbers, health and damage ease up to full strength over seven minutes,
@@ -4785,7 +4785,6 @@ function miniBar(x, y, w, frac, col, lite) {
 function drawFrame(ui) {
   const h = G.hero, horde = G.HD.side === 'Horde', lite = horde ? '#c9a65a' : '#d8d8d8', dark = horde ? '#3c2a0e' : '#3a3a3a';
   for (let x = 0; x < W; x += ui.top.width) ctx.drawImage(ui.top, x, 0);
-  txt(G.LV.name, 8, 4, 7, '#e8d9b0');
   txt(fmtTime(Math.min(G.t, RUN_LEN)), W / 2, 1, 11, G.final ? '#ff7a5c' : '#f1e6c8', 'center');
   // Keep clear of the pause and speed buttons on phones: they sit over the top bar's right end (they hid the gold).
   let gx = W - 60;
@@ -4796,14 +4795,18 @@ function drawFrame(ui) {
   // no room, so they drop to a line of their own under the gold instead of running into the clock (Jon, iPhone 11).
   const sw = s => fonts.small ? fontWidth(fonts.small, s) : s.length * 5, kt = `${G.kills} kills`;
   const goldL = gx - sw(String(G.gold)) - 15, clockR = W / 2 + (fonts.game ? fontWidth(fonts.game, '00:00') : 30) / 2 + 6;
-  const kr = Math.min(gx - 64, goldL - 6);
+  const kr = Math.min(gx - 64, gx - sw('99999') - 21);   // fixed: doesn't follow the gold's width
   const clockL = W - clockR, nameR = 8 + sw(G.LV.name.toUpperCase()) + 8;
   const k = cfg.opts.ui || 1, at = (l, r, y) => [SAFE.l + l * k, SAFE.l + r * k, SAFE.t + y * k].map(v => v * SCALE / (window.devicePixelRatio || 1));   // in CSS px, for the layout tests
-  G.hudBoxes = { name: at(8, nameR - 8, 4), clock: at(W - clockR, clockR, 1), gold: at(goldL, gx, 4) };
-  if (kr - sw(kt) >= clockR) { txt(kt, kr, 4, 7, '#f1e6c8', 'right'); G.hudBoxes.kills = at(kr - sw(kt), kr, 4); }
-  else if (clockL - nameR >= sw(kt)) { txt(kt, clockL, 4, 7, '#f1e6c8', 'right'); G.hudBoxes.kills = at(clockL - sw(kt), clockL, 4); }   // between the battlefield's name and the clock
-  else { G.hudBoxes.kills = at(gx - sw(kt), gx, ui.top.height + 2); const y = ui.top.height + 2; ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(gx - sw(kt) - 3, y - 1, sw(kt) + 6, 10); txt(kt, gx, y, 7, '#f1e6c8', 'right'); }
-  // Speed, when it isn't normal, sits by the clock where it can't be missed.
+  G.hudBoxes = { clock: at(W - clockR, clockR, 1), gold: at(goldL, gx, 4) };
+  // Every item has one place, chosen from the widest it could get (99,999 kills, 99,999 gold), so nothing hops about
+  // mid-run (Jon, 28 November 2026). A wide bar: the battlefield's name on the left, the kills between the clock and the
+  // gold. A narrow one (a phone held upright): the kills take the name's place; the name is on the pause screen.
+  const KMAX = sw('99999 kills'), wide = Math.min(gx - 64, gx - sw('99999') - 21) - KMAX >= clockR && clockL - 8 - sw(G.LV.name.toUpperCase()) >= 16;
+  if (wide) {
+    txt(G.LV.name, 8, 4, 7, '#e8d9b0'); G.hudBoxes.name = at(8, nameR - 8, 4);
+    txt(kt, kr, 4, 7, '#f1e6c8', 'right'); G.hudBoxes.kills = at(kr - sw(kt), kr, 4);
+  } else { txt(kt, 8, 4, 7, '#f1e6c8'); G.hudBoxes.kills = at(8, 8 + sw(kt), 4); }
   if (cfg.opts.speed !== 1 && W >= 560) txt(`${speedName(cfg.opts.speed)} speed`, W / 2 + 34, 4, 7, '#7fd0ff');   // narrow screens: the dial says it, and the words would cover the kills
   drawBar(ui, lite, dark);
   drawMinimap();
@@ -5038,15 +5041,54 @@ function renderWorld() {
 }
 
 /* ---------- input ---------- */
+// Controls you can reassign (Phase Y, Jon: keyboard and controller, one layout per controller). Each action has a key and
+// a controller button; the controller's layout is kept by its name, so a Pocket Taco and an Xbox pad can differ. Some
+// always work as well, so nobody can lock themselves out: the arrow keys, Escape, Enter and Space, and the controller's
+// D-pad, stick and Start.
+const BIND = {
+  up: { label: 'Move up', key: 'KeyW', pad: null, g: 'play' }, down: { label: 'Move down', key: 'KeyS', pad: null, g: 'play' },
+  left: { label: 'Move left', key: 'KeyA', pad: null, g: 'play' }, right: { label: 'Move right', key: 'KeyD', pad: null, g: 'play' },
+  pause: { label: 'Pause', key: 'KeyP', pad: 9, g: 'play' }, speed: { label: 'Game speed', key: 'KeyF', pad: 3, g: 'play' },
+  choose: { label: 'Choose', key: 'Enter', pad: 0, g: 'menu lvl' }, back: { label: 'Back', key: 'Backspace', pad: 1, g: 'menu' },
+  tabL: { label: 'Previous tab', key: 'KeyQ', pad: 4, g: 'menu' }, tabR: { label: 'Next tab', key: 'KeyE', pad: 5, g: 'menu' },
+  reroll: { label: 'Reroll', key: 'KeyR', pad: 2, g: 'lvl' }, banish: { label: 'Banish', key: 'KeyB', pad: 3, g: 'lvl' }, skip: { label: 'Skip', key: 'KeyX', pad: 1, g: 'lvl' },
+};
+const PAD_NAMES = ['A', 'B', 'X', 'Y', 'L', 'R', 'L2', 'R2', 'Select', 'Start', 'L3', 'R3', 'Up', 'Down', 'Left', 'Right', 'Home'];
+const padName = i => PAD_NAMES[i] || 'Button ' + i;
+const keyName = c => c ? c.replace(/^Key/, '').replace(/^Digit/, '').replace(/^Arrow(.*)/, '$1 arrow').replace(/^Numpad/, 'Pad ').replace(/(Left|Right)$/, ' ($1)').replace('Backspace', 'Backspace') : 'none';
+const keyFor = a => ((cfg.opts.keyMap || {})[a]) || BIND[a].key;
+const keyIs = (code, a) => code === keyFor(a);
+const padMap = p => (cfg.opts.padMaps || {})[p && p.id] || {};
+const padFor = (a, p = getPad()) => padMap(p)[a] ?? BIND[a].pad;
+// Give an action a new key or button. Anything in the same group (in a run, on menus, on level-ups) that had it takes the old one.
+function bindTo(kind, a, v, p = getPad()) {
+  const map = kind === 'key' ? (cfg.opts.keyMap = cfg.opts.keyMap || {}) : ((cfg.opts.padMaps = cfg.opts.padMaps || {})[p.id] = cfg.opts.padMaps[p.id] || {});
+  const cur = a2 => kind === 'key' ? keyFor(a2) : padFor(a2, p), old = cur(a), gs = BIND[a].g.split(' ');
+  for (const b of Object.keys(BIND)) if (b !== a && BIND[b].g.split(' ').some(g => gs.includes(g)) && cur(b) === v && (kind === 'key' || BIND[b].pad != null)) map[b] = old;
+  map[a] = v; saveCfg();
+}
+let bindWait = null;   // { a, kind: 'any', from } while Controls waits for a key or button
+function showControls(from, focus) {
+  bindWait = null; const p = getPad();
+  const rows = Object.keys(BIND).map(a => `<button class="opt" data-act="bind" data-a="${a}" data-from="${from}">${BIND[a].label}: ${keyName(keyFor(a))}${p && BIND[a].pad != null ? ', ' + padName(padFor(a, p)) : ''}</button>`).join('');
+  showMenu(`<h2>Controls</h2><p class="help">Choose an action, then press the key${p ? ' or controller button' : ''} you want for it.${p ? ` Controller: ${p.id.replace(/\s*\(.*$/, '').slice(0, 40)}.` : ''} The arrow keys, Escape, Enter${p ? ', the D-pad and Start' : ''} always work as well.</p>
+    <div class="opts set">${rows}<button class="opt" data-act="bindreset" data-from="${from}">Reset to defaults</button><button class="opt" data-act="settings" data-from="${from}" data-back>Back</button></div>`);
+  if (focus) { sel = Object.keys(BIND).indexOf(focus); highlight(); }
+}
+function waitBind(a, from) {
+  showMenu(`<h2>${BIND[a].label}</h2><p class="help">Press the key${getPad() && BIND[a].pad != null ? ' or controller button' : ''} for ${BIND[a].label.toLowerCase()}. Escape to cancel.</p><div class="opts"><button class="opt" data-act="bindcancel" data-a="${a}" data-from="${from}" data-back>Cancel</button></div>`);
+  bindWait = { a, from, at: performance.now() };
+}
 const keys = new Set();
 let joy = null, pad = { prev: [], navT: 0 };
 addEventListener('keydown', e => {
   if (labOpen) { if (e.code === 'Escape') closeLab(); return; }
   if (e.target && e.target.tagName === 'TEXTAREA') return;   // typing a save code
+  if (bindWait && menuOpen()) { e.preventDefault(); const { a, from } = bindWait; if (e.code !== 'Escape') bindTo('key', a, e.code); showControls(from, a); return; }
   keys.add(e.code);
   if (menuOpen()) { if (!heldAtOpen.has(e.code)) menuKey(e.code); if (['ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) e.preventDefault(); return; }
-  if (e.code === 'Escape' || e.code === 'KeyP') pauseRun();
-  else if ((e.code === 'KeyF' || e.code === 'Tab') && G && G.state === 'play') { cycleSpeed(); e.preventDefault(); }
+  if (e.code === 'Escape' || keyIs(e.code, 'pause')) pauseRun();
+  else if ((keyIs(e.code, 'speed') || e.code === 'Tab') && G && G.state === 'play') { cycleSpeed(); e.preventDefault(); }
 });
 addEventListener('keyup', e => { keys.delete(e.code); heldAtOpen.delete(e.code); });
 addEventListener('blur', () => { keys.clear(); joy = null; ms.held = false; });
@@ -5069,6 +5111,11 @@ const coarse = () => matchMedia('(pointer: coarse)').matches;
 function isPhone() { return coarse() && Math.min(innerWidth, innerHeight) < 600; }   // a touch screen this small (not the Steam Deck)
 const endJoy = e => { if (e.pointerType === 'mouse') { ms.held = false; return; } if (joy && e.pointerId === joy.id) joy = null; };
 cv.addEventListener('pointerup', endJoy); cv.addEventListener('pointercancel', endJoy);
+{ const strip = document.getElementById('taco');
+  strip.addEventListener('pointerdown', e => { if (!G || G.state !== 'play') return; const dpr = window.devicePixelRatio || 1; joy = { id: e.pointerId, ox: e.clientX * dpr, oy: e.clientY * dpr, x: e.clientX * dpr, y: e.clientY * dpr }; strip.setPointerCapture?.(e.pointerId); e.preventDefault(); });
+  strip.addEventListener('pointermove', e => { if (joy && e.pointerId === joy.id) { const dpr = window.devicePixelRatio || 1; joy.x = e.clientX * dpr; joy.y = e.clientY * dpr; } });
+  strip.addEventListener('pointerup', endJoy); strip.addEventListener('pointercancel', endJoy); }
+for (const ev of ['gamepadconnected', 'gamepaddisconnected']) addEventListener(ev, () => { if (cfg.opts.taco === 'taco') { tacoDrawn = ''; resize(); } });
 addEventListener('keydown', () => G && G.inputs && G.inputs.add('keys'), true);
 addEventListener('pointerdown', e => G && G.inputs && G.inputs.add(e.pointerType === 'touch' ? 'touch' : e.pointerType === 'pen' ? 'pen' : 'mouse'), true);
 addEventListener('gamepadconnected', () => { if (isPhone() && innerHeight > innerWidth && cfg.opts.taco !== 'taco' && !store.get('tos_taco_tip', false)) { store.set('tos_taco_tip', true); toast('Controller clipped onto your phone? Settings, Phone layout: Pocket Taco keeps it off the game.'); } });
@@ -5076,8 +5123,8 @@ function getPad() { const ps = navigator.getGamepads ? navigator.getGamepads() :
 function readMove() {
   if (G && G.bot) return G.bot;                 // the balance report's bot steers through this
   let x = 0, y = 0;
-  if (keys.has('KeyA') || keys.has('ArrowLeft')) x--; if (keys.has('KeyD') || keys.has('ArrowRight')) x++;
-  if (keys.has('KeyW') || keys.has('ArrowUp')) y--; if (keys.has('KeyS') || keys.has('ArrowDown')) y++;
+  if (keys.has(keyFor('left')) || keys.has('ArrowLeft')) x--; if (keys.has(keyFor('right')) || keys.has('ArrowRight')) x++;
+  if (keys.has(keyFor('up')) || keys.has('ArrowUp')) y--; if (keys.has(keyFor('down')) || keys.has('ArrowDown')) y++;
   const p = getPad();
   if (p) {
     const ax = p.axes[0] || 0, ay = p.axes[1] || 0;
@@ -5100,24 +5147,33 @@ function pollPad(dt) {
   const p = getPad(); if (!p) return;
   const down = i => !!(p.buttons[i] && p.buttons[i].pressed);
   const edge = i => down(i) && !pad.prev[i];
-  if (labOpen) { if (edge(1)) closeLab(); }
+  const P = a => padFor(a, p);
+  if (labOpen) { if (edge(P('back'))) closeLab(); }
+  else if (bindWait && menuOpen()) {   // Controls waiting for a button: the first one pressed (the D-pad moves the menu as usual)
+    const i = p.buttons.findIndex((q, i) => q && q.pressed && !pad.prev[i] && i < 12 || (i > 15 && q && q.pressed && !pad.prev[i]));
+    if (i >= 0 && BIND[bindWait.a].pad != null && performance.now() - bindWait.at > 200) { const { a, from } = bindWait; bindTo('pad', a, i, p); showControls(from, a); }
+  }
   else if (menuOpen()) {
     pad.navT -= dt;
     const ay = (p.axes[1] || 0) + (p.axes[0] || 0) * 0.0, ax = p.axes[0] || 0;
     let dir = null; const dpad = edge(12) || edge(13) || edge(14) || edge(15);
     if (edge(12)) dir = [0, -1]; else if (edge(13)) dir = [0, 1]; else if (edge(14)) dir = [-1, 0]; else if (edge(15)) dir = [1, 0];
     else if (pad.navT <= 0 && (Math.abs(ay) > 0.6 || Math.abs(ax) > 0.6)) { dir = Math.abs(ay) > Math.abs(ax) ? [0, Math.sign(ay)] : [Math.sign(ax), 0]; pad.navT = 0.22; }
-    if (Math.abs(ay) < 0.3 && Math.abs(ax) < 0.3) { pad.navT = 0; pad.needNeutral = false; }
-    if (dir && !(pad.needNeutral && !dpad)) moveDir(dir[0], dir[1]);
-    if (edge(0) && !menuLocked()) clickSel();
+    // After a level-up or chest opens, nothing moves the highlight until the stick is centred and the D-pad has been let
+    // go for a moment: you're usually still steering when the cards appear (Jon, Pocket Taco: the D-pad was its only guard-free way in).
+    const dHeld = [12, 13, 14, 15].some(i => p.buttons[i] && p.buttons[i].pressed);
+    if (Math.abs(ay) < 0.3 && Math.abs(ax) < 0.3) pad.navT = 0;
+    if (pad.needNeutral) { if (Math.abs(ay) < 0.3 && Math.abs(ax) < 0.3 && !dHeld) { if (!pad.freeAt) pad.freeAt = performance.now(); if (performance.now() - pad.freeAt >= 150) { pad.needNeutral = false; pad.freeAt = 0; } } else pad.freeAt = 0; }
+    if (dir && !pad.needNeutral) moveDir(dir[0], dir[1]);
+    if (edge(P('choose')) && !menuLocked()) clickSel();
     const lvl = G && G.state === 'levelup' && overlay.querySelector('[data-act=pick]'), btn = a => { const b = overlay.querySelector(`[data-act=${a}]`); if (b && !b.disabled && !menuLocked()) b.click(); };
     if (lvl) {   // the level-up's own buttons: X reroll, Y banish, B skip (or cancel a banish)
-      if (edge(2)) btn('reroll'); if (edge(3)) btn('banish');
-      if (edge(1)) { if (G.banishing) setBanishing(false); else btn('skip'); }
+      if (edge(P('reroll'))) btn('reroll'); if (edge(P('banish'))) btn('banish');
+      if (edge(P('skip'))) { if (G.banishing) setBanishing(false); else btn('skip'); }
       if (edge(9)) { const back = overlay.querySelector('[data-back]'); if (back) back.click(); }
-    } else if (edge(1) || edge(9)) { const back = overlay.querySelector('[data-back]'); if (back) back.click(); }
-    if (edge(4)) shoulderTab(-1); if (edge(5)) shoulderTab(1);
-  } else if (G && G.state === 'play') { if (edge(9) || edge(8)) pauseRun(); else if (edge(3)) cycleSpeed(); }
+    } else if (edge(P('back')) || edge(9)) { const back = overlay.querySelector('[data-back]'); if (back) back.click(); }
+    if (edge(P('tabL'))) shoulderTab(-1); if (edge(P('tabR'))) shoulderTab(1);
+  } else if (G && G.state === 'play') { if (edge(P('pause')) || edge(9) || edge(8)) pauseRun(); else if (edge(P('speed'))) cycleSpeed(); }
   pad.prev = p.buttons.map(b => b.pressed);
 }
 
@@ -5195,20 +5251,26 @@ function shoulderTab(d) {
 function padHints() {
   const old = overlay.querySelector('.padhints'); if (old) old.remove();
   const p = overlay.querySelector('.panel'); if (!p || !getPad()) return;
-  const lv = !!p.querySelector('[data-act=pick]'), parts = ['A choose'];
-  if (lv) { if (p.querySelector('[data-act=reroll]')) parts.push('X reroll'); if (p.querySelector('[data-act=banish]')) parts.push('Y banish'); parts.push(G && G.banishing ? 'B cancel' : 'B skip'); }
-  else if (p.querySelector('[data-back]')) parts.push('B back');
-  if (p.querySelector('[data-act=book][data-tab]')) parts.push('L and R tabs');
+  const n = a => padName(padFor(a)), lv = !!p.querySelector('[data-act=pick]'), parts = [n('choose') + ' choose'];
+  if (lv) { if (p.querySelector('[data-act=reroll]')) parts.push(n('reroll') + ' reroll'); if (p.querySelector('[data-act=banish]')) parts.push(n('banish') + ' banish'); parts.push(n('skip') + (G && G.banishing ? ' cancel' : ' skip')); }
+  else if (p.querySelector('[data-back]')) parts.push(n('back') + ' back');
+  if (p.querySelector('[data-act=book][data-tab]')) parts.push(`${n('tabL')} and ${n('tabR')} tabs`);
   p.insertAdjacentHTML('beforeend', `<p class="sub padhints">${parts.join(', ')}</p>`);
 }
 function clickSel() { const b = opts()[sel]; if (b) b.click(); }
 function menuKey(code) {
-  if (['ArrowUp', 'ArrowLeft', 'KeyW', 'KeyA'].includes(code)) moveSel(-1);
-  else if (['ArrowDown', 'ArrowRight', 'KeyS', 'KeyD'].includes(code)) moveSel(1);
+  const lvl = G && G.state === 'levelup' && overlay.querySelector('[data-act=pick]'), click = a => { const b = overlay.querySelector(`[data-act=${a}]`); if (b && !b.disabled) b.click(); };
+  if (lvl && keyIs(code, 'reroll')) { if (!menuLocked()) click('reroll'); return; }
+  if (lvl && keyIs(code, 'banish')) { if (!menuLocked()) click('banish'); return; }
+  if (lvl && keyIs(code, 'skip')) { if (!menuLocked()) { if (G.banishing) setBanishing(false); else click('skip'); } return; }
+  if (keyIs(code, 'tabL') && shoulderTab(-1)) return;
+  if (keyIs(code, 'tabR') && shoulderTab(1)) return;
+  if (['ArrowUp', 'ArrowLeft'].includes(code) || keyIs(code, 'up') || keyIs(code, 'left')) moveSel(-1);
+  else if (['ArrowDown', 'ArrowRight'].includes(code) || keyIs(code, 'down') || keyIs(code, 'right')) moveSel(1);
   else if (menuLocked()) return;
-  else if (code === 'Enter' || code === 'Space') clickSel();
+  else if (code === 'Enter' || code === 'Space' || keyIs(code, 'choose')) clickSel();
   else if (/^Digit[1-9]$/.test(code)) { const b = opts()[+code.slice(5) - 1]; if (b) b.click(); }
-  else if (code === 'Escape') { const back = overlay.querySelector('[data-back]'); if (back) back.click(); }
+  else if (code === 'Escape' || keyIs(code, 'back')) { const back = overlay.querySelector('[data-back]'); if (back) back.click(); }
 }
 overlay.addEventListener('pointermove', e => { const b = e.target.closest('button.opt'); if (b) { const i = opts().indexOf(b); if (i >= 0 && i !== sel) { sel = i; highlight(); } } });
 overlay.addEventListener('pointerdown', () => { pressAt = performance.now(); });
@@ -5254,6 +5316,10 @@ overlay.addEventListener('click', e => {
   else if (act === 'about') showAbout();
   else if (act === 'opt') { changeOpt(b.dataset.k); if (b.dataset.k === 'taco' && cfg.opts.taco === 'taco' && tacoOn()) showTacoFit(b.dataset.from); else showSettings(b.dataset.from, b.dataset.k); }
   else if (act === 'tacofit') showTacoFit(b.dataset.from);
+  else if (act === 'controls') showControls(b.dataset.from);
+  else if (act === 'bind') waitBind(b.dataset.a, b.dataset.from);
+  else if (act === 'bindcancel') showControls(b.dataset.from, b.dataset.a);
+  else if (act === 'bindreset') { const p = getPad(); cfg.opts.keyMap = {}; if (p && cfg.opts.padMaps) delete cfg.opts.padMaps[p.id]; saveCfg(); showControls(b.dataset.from); }
   else if (act === 'tacomm') { cfg.opts.tacoMm = Math.max(TACO.min, Math.min(TACO.max, (cfg.opts.tacoMm || TACO.def) + +b.dataset.d)); saveCfg(); resize(); showTacoFit(b.dataset.from, b.dataset.d > 0 ? 1 : 0); }
   else if (act === 'tacodone') { document.body.classList.remove('tacofit'); showSettings(b.dataset.from, 'taco'); }
   else if (act === 'shop') showShop();
@@ -5383,13 +5449,13 @@ function fieldTile(L, i, heroId) {
   const open = levelOpen(i);
   return `<button class="opt tile field${open ? '' : ' locked'}" data-act="field" data-id="${heroId}" data-level="${L.id}"${open ? '' : ' aria-disabled="true"'}>
     <canvas class="fpic" width="128" height="96" data-level="${L.id}"></canvas>
-    <span class="tt"><span class="nm">${L.name}</span><span class="lv">${L.test ? 'Prototype' : open ? ['Easy', 'Normal', 'Hard', 'Very hard'][Math.min(i, 3)] : 'Locked'}</span></span></button>`;
+    <span class="tt"><span class="nm">${L.name}</span>${L.test ? '<span class="lv">Prototype</span>' : open ? '' : '<span class="lv">Locked</span>'}</span></button>`;
 }
 function fieldDetails(L, i, heroId) {
   const open = levelOpen(i), best = P_().lv[L.id] || 0;
   const why = open ? L.blurb : `Play ${FIELD_RUNS} runs in ${LEVELS[i - 1].name} (${Math.min(FIELD_RUNS, fieldRuns(LEVELS[i - 1].id))} so far) and survive ${fmtTime(UNLOCK_T)} there to unlock (best ${fmtTime(P_().lv[LEVELS[i - 1].id] || 0)}).`;
   return `<div class="hinfo-in"><div><span class="nm">${L.name}</span>
-    <span class="ds">${why}</span>${L.test ? '<span class="ds">A prototype, open to try while it is being built. It may change a lot.</span>' : ''}${open ? `<span class="ds">Difficulty: ${['easy', 'normal', 'hard', 'very hard'][Math.min(i, 3)]}. Your best here: ${best ? fmtTime(best) : 'not played yet'}.</span>` : ''}
+    <span class="ds">${why}</span>${L.test ? '<span class="ds">A prototype, open to try while it is being built. It may change a lot.</span>' : ''}${open ? `<span class="ds">Your best here: ${best ? fmtTime(best) : 'not played yet'}.</span>` : ''}
     ${open && curseOpen() ? `<span class="ds">${(mstat().curseWon[L.id] ?? -1) >= 1 ? `Won here at curse ${mstat().curseWon[L.id]}.` : mstat().winsOn[L.id] ? 'Won here without a curse.' : 'Not won here yet.'} ${curseLine()}</span>` : ''}
     ${open ? `<div class="opts"><button class="opt primary" data-act="start" data-id="${heroId}" data-level="${L.id}">Fight here</button>${curseOpen() ? `<button class="opt" data-act="curse" data-id="${heroId}" data-level="${L.id}">Curse: ${meta.curse ? meta.curse : 'none'}</button>` : ''}</div>` : ''}</div></div>`;
 }
@@ -5470,7 +5536,7 @@ function foesBook(card) {
   const one = r => FOES[r] && (!FOES[r].Alliance || FOES[r].Alliance === FOES[r].Horde);   // skeletons are Horde only; daemons serve neither side
   const pics = (r, dim) => `<span class="fpics"><canvas class="fpic${dim ? ' dim' : ''}" width="48" height="48" data-role="${r}"></canvas>${one(r) ? '' : `<canvas class="fpic${dim ? ' dim' : ''}" width="48" height="48" data-role="ally_${r}"></canvas>`}</span>`;
   const both = o => o.Horde === o.Alliance || !o.Alliance ? o.Horde : `${o.Horde} / ${o.Alliance}`;
-  const troops = ['basic', 'fast', 'tank', 'ranged', 'scout', 'flyer', 'siege', 'ship', 'ship2', 'tank_up', 'ranged_up', 'caster', 'skel', 'daemon'].map(k => card(pics(k), both(FOES[k]), '', [FOES[k].desc])).join('');
+  const troops = ['basic', 'fast', 'tank', 'ranged', 'scout', 'flyer', 'siege', 'ship', 'ship2', 'tank_up', 'ranged_up', 'caster', 'skel', 'daemon', 'charger', 'gunner', 'gnoll', 'brigand'].filter(k => FOES[k]).map(k => card(pics(k), both(FOES[k]), '', [FOES[k].desc])).join('');
   const elites = ['elite1', 'elite2', 'elite3'].map(k => meta.seen.includes(k) ? card(pics(k), both(FOES[k]), `Elite. ${both(FOES[k].move)}`, [FOES[k].desc])
     : card(pics(k, true), '???', 'Elite', ['Not met yet. Elites join the fight from 3:00, marked with a crown.'])).join('');
   // Bosses, by side: who they are, their move, and where each is the final boss. Hidden until met.
@@ -5597,7 +5663,7 @@ function showSettings(from, focus) {
   const keys = Object.keys(OPT_DEFS).filter(k => !OPT_DEFS[k].show || OPT_DEFS[k].show());
   const rows = keys.map(k => `<button class="opt" data-act="opt" data-k="${k}" data-from="${from}">${OPT_DEFS[k].label}: ${OPT_DEFS[k].fmt(cfg.opts[k])}</button>`).join('');
   const xfer = from === 'pause' ? '' : `<button class="opt" data-act="history">Run history</button><button class="opt" data-act="exportsave">Copy save code</button><button class="opt" data-act="importsave">Load save code</button><button class="opt" data-act="import">Game files (music)</button><button class="opt" data-act="lab">Asset Lab (advanced)</button><button class="opt" data-act="resettips">Show tips again</button><button class="opt danger" data-act="reset">Reset progress</button>`;
-  const fit = cfg.opts.taco === 'taco' ? `<button class="opt" data-act="tacofit" data-from="${from}">Fit the controller</button>` : '';
+  const fit = `<button class="opt" data-act="controls" data-from="${from}">Controls</button>` + (cfg.opts.taco === 'taco' ? `<button class="opt" data-act="tacofit" data-from="${from}">Fit the controller</button>` : '');
   showMenu(`<h2>Settings</h2><div class="opts set">${rows}${fit}${xfer}<button class="opt" data-act="${from === 'pause' ? 'pause' : 'title'}" data-back>Back</button></div>`);
   if (focus) { sel = keys.indexOf(focus); highlight(); }
 }
@@ -5852,6 +5918,16 @@ Object.assign(ITEM_ICONS, {
   'e:u_arcane': 14, 'e:u_legion': 15, 'e:u_siege': 16, 'e:u_siege.orc': 17, 'e:u_purge': 10,
   'p:reach': 132, 'p:reach.orc': 127, 'p:dur': 81, 'p:amount': 124, 'p:amount.orc': 128, 'p:crit': 131, 'p:crit.orc': 136, 'p:thorns': 166, 'p:thorns.orc': 169,
   'c:blood': 112, 'c:frenzy': 7, 'c:greed': 89, 'c:greed.orc': 90, 'c:vigour': 113, 'c:tome': 82,
+});
+// Icon audit (Phase Y, Jon): every icon is the thing it names, and no icon stands for two different things (a weapon and
+// its evolution may share one; the evolved one glows). Ships and towers were a few frames out (transports, oil tankers'
+// orders, the gnomish inventor); Whirlwind had Touch of Darkness. Evolutions that borrowed another weapon's icon keep their own.
+Object.assign(ITEM_ICONS, {
+  'w:broadside': 24, 'w:broadside.orc': 25, 'w:torpedo': 26, 'w:torpedo.orc': 27,          // battleship, juggernaught; gnomish submarine, giant turtle
+  'w:tower': 75, 'w:tower.orc': 77, 'e:tower': 76, 'e:tower.orc': 78,                      // guard towers; Cannon Tower, the cannon towers
+  'w:whirl': 104, 'e:whirl': 104, 'p:area': 184,                                           // the whirlwind; Tempest, the circling arrows
+  'e:fireball': 101, 'w:frost': 105, 'e:frost': 105, 'e:axes': 129, 'w:deadeye': 137, 'e:deadeye': 137,
+  'e:slam': 113, 'c:vigour': 123, 'e:cleave': 121, 'e:shield': 164, 'e:breath': 94, 'e:u_purge': 8,
 });
 const iconKey = (kind, id) => { let k = kind + ':' + id; if (kind === 'w' && (WEAPONS[id] && WEAPONS[id].union || G && G.weapons[id] && G.weapons[id].evo)) k = 'e:' + id; return curSide() === 'Horde' && ITEM_ICONS[k + '.orc'] != null ? k + '.orc' : k; };
 const iconUrls = {};
@@ -6379,13 +6455,16 @@ let tacoDrawn = '';
 function applyTaco(h) {
   const t = tacoPx(h), on = t > 0, r = document.documentElement.style;
   document.body.classList.toggle('taco', on); r.setProperty('--tacoH', t + 'px'); r.setProperty('--gameH', (h - t) + 'px'); r.setProperty('--vh', on ? (h - t) / 100 + 'px' : '1dvh');   // h is the real screen height, which a home screen app on iOS can report as more than innerHeight
-  const el = document.getElementById('taco'), key = innerWidth + 'x' + t; if (!on || !el || tacoDrawn === key) return; tacoDrawn = key;
+  const el = document.getElementById('taco'), pad = !!getPad(), key = innerWidth + 'x' + t + pad; if (!on || !el || tacoDrawn === key) return; tacoDrawn = key;
   const w = innerWidth, cy = t * 0.55, u = Math.min(w / 10, t / 5.5), dx = w * 0.24, bx = w * 0.76, ln = 'stroke="#8a6a2a" stroke-width="2"', fl = 'fill="#2a1f14"';
   const sh = x => `<rect x="${x}" y="${u * 0.4}" width="${u * 2.2}" height="${u * 0.7}" rx="${u * 0.3}" ${fl} ${ln}/>`;
   const btn = (x, y, l) => `<circle cx="${x}" cy="${y}" r="${u * 0.55}" ${fl} ${ln}/><text x="${x}" y="${y + u * 0.2}" font-size="${u * 0.55}" text-anchor="middle" fill="#8a6a2a" font-family="sans-serif">${l}</text>`;
   el.innerHTML = `<svg viewBox="0 0 ${w} ${t}" xmlns="http://www.w3.org/2000/svg">${sh(u * 0.5)}${sh(w - u * 2.7)}
     <path d="M${dx - u * 0.45} ${cy - u * 1.4}h${u * 0.9}v${u * 0.95}h${u * 0.95}v${u * 0.9}h${-u * 0.95}v${u * 0.95}h${-u * 0.9}v${-u * 0.95}h${-u * 0.95}v${-u * 0.9}h${u * 0.95}z" ${fl} ${ln}/>
-    ${btn(bx, cy - u * 1.1, 'Y')}${btn(bx - u * 1.1, cy, 'X')}${btn(bx + u * 1.1, cy, 'B')}${btn(bx, cy + u * 1.1, 'A')}</svg>`;
+    ${btn(bx, cy - u * 1.1, 'Y')}${btn(bx - u * 1.1, cy, 'X')}${btn(bx + u * 1.1, cy, 'B')}${btn(bx, cy + u * 1.1, 'A')}${pad ? '' : `
+    <text x="${w / 2}" y="${t - Math.max(14, u * 0.5)}" font-size="${Math.max(13, u * 0.42)}" text-anchor="middle" fill="#c9b88a" font-family="sans-serif">No controller: drag here to move</text>`}</svg>`;
+  el.style.opacity = '';
+  el.querySelector('svg').style.opacity = pad ? 1 : 0.75;
 }
 // Fitting it: with the controller on, move the line until it just shows above the controller's edge.
 function showTacoFit(from, focus = 0) {
@@ -6463,7 +6542,7 @@ async function boot() {
 // Keep a copy for playing offline when served from the web (GitHub Pages) or the test server.
 if ('serviceWorker' in navigator && /(^|\.)github\.io$|^localhost$/.test(location.hostname))
   navigator.serviceWorker.register('sw.js').catch(() => {});
-window.__tos = { moveDir, padHints, showHudBtns, cfg, resize, tacoPx, tacoOn, applyTaco, showTacoFit, viewH, recalc, fire, addItem, openLevelUp, weaponStats, evoStats, WEAPON_UNLOCKS, FAV, PACTS, PACT, RARE, NEW_W, unionable, forgeUnion, weaponOpen, unlockWeapons, fireNew, pmax, favOf, offerable, wTag, cardMeta, sheep, nameFor, get G() { return G; }, DB, md, packState, packLater, PACK, showSettings, musicSource, midiHas, midiSong, ensureAudio, playlistFor, LEVELS_IDS: () => LEVELS.map(l => l.id), tileSkin, hasFoe, pickType, NEWFOES, UNIF_ONLY, UNIF_ART, unif, unifSprite, UPGRADE_ROLES, upgradeArt, rebuildSprites, get A() { return A; }, SPIRE, spireWeak, wallRing, FINALS, SPACE, drawSpace, runLogCode, addGold, hpCol, voiceLines, voiceNote, ACH, CURSE, curseOpen, checkAchievements, P_, addMark, PERF, perfFrame, nextUp, loadTileset, WALL, WALL_SHAPE, wallRing, solidAt, GRACE, graceFor, updateHomeIcon, setHomeIcon: v => { HOME_ICON = v; }, livingBosses, tip, TIPS, PORTAL, portalPos, updatePortal, AMBUSH, updateAmbush, rebuildSprites, LEVELS, shipCells, shipAt, EARLY, BOSSFIGHT, BOSS_K, upCost, showTitle, catchUpUnlocks, newRun, update, A, Core, hitEnemy, spawnEnemy, cfg, SPEEDS, SPEED_NAMES, MUSIC, MENU_MUSIC, mu, loadTrack, playMusic, meta, terrainChunk, footBlocked, flowDir, FLOW, nearestLand, washAshore, PRISON, isPrisoner, BOAT, seaAt, boatFits, landNear, tryBoard, moveBoat, hurtBoat, setupBoats, deathRecap, srcName, RECAP, revealPrisoners, setupFortress, freePrisoner, isFortCamp, recordProgress, buyHero, nextUp, heroDetails, render, importFromHandle, findInstall, installPaths, usePowerup, POWERUPS, UPGRADES, endRun, get runs() { return runs; }, saveRun, continueRun, makeSaveCode, readSaveCode, unpackTrack, musicWorker, showBook, resetProgress, openLab, showImport, loadFiles, loadPack, isDemoMain, PACK, AUTO_ROLES, MPQ_SOUNDS, levelOpen, showLevels, showSaveCode, heroOpen, buyHero, HERO_UNLOCKS, START_HEROES, recordProgress, nextUp, showChoose, HERO_UNLOCKS, UPGRADE, upShare, TEAM, STRETCH, MID, PACE, ECON, showRunLog, runLogCode, HEROES, SECRET, LABOUR, rosterDone, revealSecret, setSafe: v => { safeOverride = v; resize(); }, get SAFE() { return SAFE; }, get VIEW() { return { W, H, SCALE }; }, fitStage, showAbout, runBreakdown, OPT_DEFS, LATE, FINAL, BOSS_HIT, BOSSES, BOSS_POOL, FINALS, FOES, spawnBoss, upCost, EVOS, evolve, evolvable, openChest, snapRun, pauseRun, choices, pickCard, drawFromBag, iconKey, ITEM_ICONS, WEAPONS, PASSIVES, MAX_LVL };
+window.__tos = { BIND, bindTo, keyFor, padFor, showControls, get bindWait() { return bindWait; }, findMain, ICON_ENTRY, frameImage, moveDir, padHints, showHudBtns, cfg, resize, tacoPx, tacoOn, applyTaco, showTacoFit, viewH, recalc, fire, addItem, openLevelUp, weaponStats, evoStats, WEAPON_UNLOCKS, FAV, PACTS, PACT, RARE, NEW_W, unionable, forgeUnion, weaponOpen, unlockWeapons, fireNew, pmax, favOf, offerable, wTag, cardMeta, sheep, nameFor, get G() { return G; }, DB, md, packState, packLater, PACK, showSettings, musicSource, midiHas, midiSong, ensureAudio, playlistFor, LEVELS_IDS: () => LEVELS.map(l => l.id), tileSkin, hasFoe, pickType, NEWFOES, UNIF_ONLY, UNIF_ART, unif, unifSprite, UPGRADE_ROLES, upgradeArt, rebuildSprites, get A() { return A; }, SPIRE, spireWeak, wallRing, FINALS, SPACE, drawSpace, runLogCode, addGold, hpCol, voiceLines, voiceNote, ACH, CURSE, curseOpen, checkAchievements, P_, addMark, PERF, perfFrame, nextUp, loadTileset, WALL, WALL_SHAPE, wallRing, solidAt, GRACE, graceFor, updateHomeIcon, setHomeIcon: v => { HOME_ICON = v; }, livingBosses, tip, TIPS, PORTAL, portalPos, updatePortal, AMBUSH, updateAmbush, rebuildSprites, LEVELS, shipCells, shipAt, EARLY, BOSSFIGHT, BOSS_K, upCost, showTitle, catchUpUnlocks, newRun, update, A, Core, hitEnemy, spawnEnemy, cfg, SPEEDS, SPEED_NAMES, MUSIC, MENU_MUSIC, mu, loadTrack, playMusic, meta, terrainChunk, footBlocked, flowDir, FLOW, nearestLand, washAshore, PRISON, isPrisoner, BOAT, seaAt, boatFits, landNear, tryBoard, moveBoat, hurtBoat, setupBoats, deathRecap, srcName, RECAP, revealPrisoners, setupFortress, freePrisoner, isFortCamp, recordProgress, buyHero, nextUp, heroDetails, render, importFromHandle, findInstall, installPaths, usePowerup, POWERUPS, UPGRADES, endRun, get runs() { return runs; }, saveRun, continueRun, makeSaveCode, readSaveCode, unpackTrack, musicWorker, showBook, resetProgress, openLab, showImport, loadFiles, loadPack, isDemoMain, PACK, AUTO_ROLES, MPQ_SOUNDS, levelOpen, showLevels, showSaveCode, heroOpen, buyHero, HERO_UNLOCKS, START_HEROES, recordProgress, nextUp, showChoose, HERO_UNLOCKS, UPGRADE, upShare, TEAM, STRETCH, MID, PACE, ECON, showRunLog, runLogCode, HEROES, SECRET, LABOUR, rosterDone, revealSecret, setSafe: v => { safeOverride = v; resize(); }, get SAFE() { return SAFE; }, get VIEW() { return { W, H, SCALE }; }, fitStage, showAbout, runBreakdown, OPT_DEFS, LATE, FINAL, BOSS_HIT, BOSSES, BOSS_POOL, FINALS, FOES, spawnBoss, upCost, EVOS, evolve, evolvable, openChest, snapRun, pauseRun, choices, pickCard, drawFromBag, iconKey, ITEM_ICONS, WEAPONS, PASSIVES, MAX_LVL };
 boot();
 })();
 </script>
