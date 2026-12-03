@@ -105,6 +105,8 @@
   .loot img.cicon{float:left;margin:0 8px 0 0;width:34px;height:28px}
   .stats.hist{grid-template-columns:auto auto;text-align:left;max-width:640px}
   .stats.hist b{text-align:left}
+  #overlay .opts.fieldbtns{flex-direction:row;flex-wrap:nowrap;justify-content:center;gap:8px} #overlay .opts.fieldbtns .opt{min-width:0;flex:0 1 auto;width:auto}   /* Fight here, Curse and Challenge in one row */
+  input.savecode.one{display:block;width:min(560px,80vw);margin:4px auto 10px;padding:8px;font:14px/1.3 monospace;color:#f6edd8;background:#120d08;border:1px solid var(--gold2);border-radius:4px;box-sizing:border-box}
   textarea.savecode{display:block;width:min(560px,80vw);height:110px;margin:4px auto 12px;font:12px/1.4 monospace;color:#f6edd8;background:#120d08;border:1px solid var(--gold2);border-radius:4px;padding:8px;word-break:break-all;resize:vertical}
   .savemsg{color:#ff9b85}
   @media (max-height:860px){
@@ -863,6 +865,9 @@ const UPGRADES = {
   reroll:  { name: 'Fortune', desc: '+1 reroll each run', max: 3, cost: 150 },
   banish:  { name: 'Exile', desc: '+1 banish each run: a weapon or passive you banish never comes up again that run', max: 3, cost: 150 },
   revival: { name: 'Revival', desc: 'Come back once per run with half health', max: 1, cost: 600 },
+  // The veteran's tier (gold sink phase): shown only once everything above is fully upgraded.
+  headstart: { name: 'Head Start', desc: 'Begin every run with a free upgrade card', max: 1, cost: 4000, late: true },
+  secondwind: { name: 'Second Wind', desc: 'A second revival each run', max: 1, cost: 6000, late: true },
 };
 const xpFor = l => 3 + l * 3 + Math.floor(l * l * 0.2);
 function decodeFont(d) {
@@ -1191,7 +1196,7 @@ addEventListener('gamepadconnected', () => { if (G && G.state === 'play') showHu
 addEventListener('gamepaddisconnected', () => { if (G && G.state === 'play') showHudBtns(true); if (menuOpen()) { padHints(); wcify(overlay); } });
 function cycleSpeed() { cfg.opts.speed = SPEEDS[(SPEEDS.indexOf(cfg.opts.speed) + 1) % SPEEDS.length]; saveCfg(); speedIcon(); if (G && G.log) logEvent(`speed ${cfg.opts.speed}`); if (G && G.state === 'play') banner(`Game speed: ${speedName(cfg.opts.speed)}`); }
 // The version: kept in step with package.json. The deploy script stamps BUILD with the commit and date.
-const VERSION = '0.33.0', BUILD = 'ab6d021 2026-12-03';
+const VERSION = '0.34.0', BUILD = 'fefa826 2026-12-03';
 const ITCH_URL = 'https://captmurdock.itch.io/tides-of-survival';
 const RUN_LEN = 20 * 60;   // Phase G: 20 minutes (was 15)
 // The first minutes are gentler: enemy numbers, health and damage ease up to full strength over seven minutes,
@@ -1566,6 +1571,8 @@ function unifSprite(name) {
 }
 function upgradedSprite(role, r, g) {
   if (cfg.opts.sprites === 'classic') return g;
+  const look = role.startsWith('hero_') && lookOf(role.slice(5));
+  if (look && /(^|\/)MAINDAT\.WAR$/.test(r.file)) { const u = unifSprite(look[2]); if (u && u.count === g.count) return u; }
   const ua = UNIF_ART[role];
   if (ua && r.entry === ua[1] && /(^|\/)MAINDAT\.WAR$/.test(r.file)) { const u = unifSprite(ua[0]); if (u && u.count === g.count) return u; }
   const k = UPGRADE_ROLES[role]; if (!k) return g;
@@ -1860,6 +1867,7 @@ const FIELD_MUSIC = { forest: [1, 2], winter: [3, 4], waste: [5], swamp: [6], po
 function playlistFor(kind) {
   const horde = G && G.HD.side === 'Horde', pre = horde ? 'ORC' : 'HUMAN', p1 = horde ? 'O' : 'H';
   if (kind === 'menu') return ['OWARROOM'];
+  if (String(kind).startsWith('song:')) return [kind.slice(5)];   // the music room
   if (kind === 'battle') return (FIELD_MUSIC[G && G.LV.id] || [1, 2, 3, 4, 5, 6]).map(i => typeof i === 'string' ? (horde ? 'HUMAN' : 'ORC') + i.slice(1) : pre + i);   // each battlefield has its own tracks
   if (kind === 'victory') return [p1 + 'VICTORY'];
   if (kind === 'defeat') return [p1 + 'DEFEAT'];
@@ -2354,7 +2362,7 @@ const FIELDS_V1 = ['forest', 'winter', 'waste', 'swamp', 'portal', 'quel', 'grim
 if (!meta.fieldsV2) { const id = FIELDS_V1[Math.min(meta.unlocked || 0, FIELDS_V1.length - 1)]; meta.unlocked = Math.max(0, LEVELS.findIndex(L => L.id === id)); meta.fieldsV2 = true; }
 // Heroes: Lothar and Grom from the start; the rest unlock by reaching a goal or by buying them with Armoury gold.
 const START_HEROES = ['lothar', 'grom'];
-const freshMeta = () => ({ gold: 0, spent: 0, ups: {}, unlocked: 0, last: null, heroes: [...START_HEROES], prog: freshProg(), evos: [], maxed: [], seen: [], prisoners: [], wpn: [], wpnV: 1, unions: [] });
+const freshMeta = () => ({ gold: 0, spent: 0, earned: 0, used: 0, prestige: 0, looks: [], wear: {}, supplies: {}, music: false, challenge: '', ups: {}, unlocked: 0, last: null, heroes: [...START_HEROES], prog: freshProg(), evos: [], maxed: [], seen: [], prisoners: [], wpn: [], wpnV: 1, unions: [] });
 const freshProg = () => ({ kills: { Alliance: 0, Horde: 0 }, time: {}, won: { Alliance: false, Horde: false }, lv: {}, boss: { Alliance: 0, Horde: 0 } });
 meta.heroes ||= [...START_HEROES]; meta.prog ||= freshProg(); meta.prog.boss ||= { Alliance: 0, Horde: 0 }; meta.evos ||= []; meta.maxed ||= []; meta.seen ||= [];   // evolutions found and weapons maxed, for the Book of War
 const P_ = () => meta.prog;
@@ -2400,8 +2408,34 @@ const levelOpen = i => i <= meta.unlocked || !!LEVELS[i].test;   // test battlef
 const CURSE = { hp: 0.12, spawn: 0.08, gold: 0.25, max: 5 };   // bot check: at 0.2 and 0.12 a level the expert never won at curse 5 (0 of 36)
 const curseOpen = () => !!(P_().won.Alliance || P_().won.Horde);
 const curseOf = () => (G && G.curse) || 0;
+// Challenge runs (gold sink phase; IDEAS 24's backlog): open with the curse (after a first win), each with an entry fee
+// paid as the run starts, 50% more gold in the run, and an achievement for winning one. Cards only, so nothing else changes.
+const CHALLENGES = {
+  solo: { name: 'Lone blade', desc: 'No new weapons: only the one you start with.', fee: 300 },
+  bare: { name: 'No passives', desc: 'Upgrade cards offer weapons only.', fee: 300 },
+  frail: { name: 'Glass hero', desc: 'Half your health.', fee: 400 },
+};
+const CHALLENGE_GOLD = 1.5, PRESTIGE = { gold: 0.05, max: 5 };
+function payChallenge() {
+  const c = curseOpen() && CHALLENGES[meta.challenge]; if (!c) return;
+  if (meta.gold < c.fee) { G.challenge = ''; return; }
+  meta.gold -= c.fee; spend(c.fee); saveMeta(); G.challenge = meta.challenge; logEvent('challenge ' + meta.challenge);
+}
+// Supplies (gold sink phase): bought in the Armoury before a run, used up by the next one.
+const SUPPLIES = { reroll: { name: 'Extra reroll', cost: 120 }, banish: { name: 'Extra banish', cost: 180 }, revival: { name: 'Extra revival', cost: 500 } };
+function useSupplies() {
+  const s = meta.supplies || {}, got = [];
+  for (const k of Object.keys(SUPPLIES)) if (s[k] > 0) { s[k]--; got.push(k); if (k === 'reroll') G.rerolls++; else if (k === 'banish') { G.banishes++; G.banishMax++; } else G.revives++; }
+  if (got.length) { saveMeta(); G.supplied = got; logEvent('supplies ' + got.join(' ')); }
+}
 const mstat = () => (meta.stats ||= { kills: 0, winsBy: {}, winsOn: {}, curseWon: {} });
 const ACH = [
+  { id: 'ch_solo', name: 'Lone blade', desc: 'Win a Lone blade challenge.', gold: 300, ok: R => R.won && R.ch === 'solo' },
+  { id: 'ch_bare', name: 'Unadorned', desc: 'Win a No passives challenge.', gold: 300, ok: R => R.won && R.ch === 'bare' },
+  { id: 'ch_frail', name: 'Glass hero', desc: 'Win a Glass hero challenge.', gold: 400, ok: R => R.won && R.ch === 'frail' },
+  { id: 'spend20k', name: 'Big spender', desc: 'Spend 20,000 gold in all.', gold: 200, ok: () => (meta.used || 0) >= 20000 },
+  { id: 'hoard10k', name: 'Dragon\'s hoard', desc: 'Hold 10,000 gold at once.', gold: 100, ok: () => meta.gold >= 10000 },
+  { id: 'prestige', name: 'Born again', desc: 'Take a prestige rank.', gold: 100, ok: () => (meta.prestige || 0) >= 1 },
   { id: 'kills100', name: 'First blood', desc: 'Kill 100 enemies in a run.', gold: 25, ok: R => R.kills >= 100 },
   { id: 'time5', name: 'Holding the line', desc: 'Survive 5:00.', gold: 50, ok: R => R.t >= 300 },
   { id: 'time10', name: 'Veteran', desc: 'Survive 10:00.', gold: 100, ok: R => R.t >= 600 },
@@ -2442,9 +2476,9 @@ function checkAchievements() {
   st.kills += G.kills; if (G.won) { st.winsBy[G.heroId] = 1; st.winsOn[G.LV.id] = 1; st.curseWon[G.LV.id] = Math.max(st.curseWon[G.LV.id] ?? -1, curseOf()); }
   const R = { kills: G.kills, t: Math.min(G.t, RUN_LEN), won: !!G.won, level: G.LV.id, hero: G.heroId, bosses: G.bossSlain || [], evos: G.evoN || 0,
     maxed: Object.values(G.weapons).filter(w => w.lvl >= MAX_LVL).length, banished: (G.banned || []).length, untouched: !!G.untouched, freed: !!(G.fort && G.fort.state === 'escaped'),
-    walls: G.wallsDown || 0, camps: G.campsDone || 0, ships: G.shipsSunk || 0, bare: !!G.bare, curse: curseOf(), space: !!G.space, unions: G.unionN || 0, pacts: (G.pacts || []).length };
+    ch: G.challenge || '', walls: G.wallsDown || 0, camps: G.campsDone || 0, ships: G.shipsSunk || 0, bare: !!G.bare, curse: curseOf(), space: !!G.space, unions: G.unionN || 0, pacts: (G.pacts || []).length };
   const got = ACH.filter(a => !meta.ach[a.id] && (a.id !== 'jobsdone' || heroOpen('peasant')) && a.ok(R));
-  for (const a of got) { meta.ach[a.id] = Date.now(); meta.gold += a.gold; logEvent('achievement ' + a.id); }
+  for (const a of got) { meta.ach[a.id] = Date.now(); meta.gold += a.gold; meta.earned = (meta.earned || 0) + a.gold; logEvent('achievement ' + a.id); }
   return got;
 }
 function recordProgress() {
@@ -2521,6 +2555,7 @@ function nextUp() {
 }
 const saveMeta = () => store.set('tos_meta', meta);
 const up = id => meta.ups[id] || 0;
+const armouryFull = () => Object.entries(UPGRADES).every(([id, U]) => U.late || up(id) >= U.max);
 // Each level costs more than the last: base x 1, 2.5, 4.5, 7, 10 (rather than 1, 2, 3, 4, 5), so a full Armoury takes many runs.
 const upCost = id => { const n = up(id), U = UPGRADES[id]; return Math.round(U.cost * (n + 1) * (1 + 0.25 * n) * (n === 0 && U.max > 1 ? 0.6 : 1) / 5) * 5; };   // the first step is cheap
 const goldMul = () => 1 + 0.15 * up('greed');
@@ -2528,7 +2563,7 @@ const goldMul = () => 1 + 0.15 * up('greed');
 // roughly 15 to 20 runs to fill). Fractions carry over so small coins still count.
 // 16 November 2026: 0.5 -> 0.3 after Jon's first run on a fresh save earned 611 gold (the bot was earning about 100).
 const ECON = { gold: 0.3, minute: 4 };   // gold rate, and the bonus per minute survived
-function addGold(v) { if (!G) return; G.goldFrac = (G.goldFrac || 0) + v * (1 + CURSE.gold * curseOf()) * ECON.gold * (hasPact('greed') ? 1.6 : 1); const n = Math.floor(G.goldFrac); G.gold += n; G.goldFrac -= n; }
+function addGold(v) { if (!G) return; G.goldFrac = (G.goldFrac || 0) + v * (1 + CURSE.gold * curseOf()) * ECON.gold * (hasPact('greed') ? 1.6 : 1) * (1 + PRESTIGE.gold * Math.min(PRESTIGE.max, meta.prestige || 0)) * (G.challenge ? CHALLENGE_GOLD : 1); const n = Math.floor(G.goldFrac); G.gold += n; G.goldFrac -= n; }
 
 /* ---------- power-ups: rare drops with a spell icon from the game ---------- */
 const POWERUPS = {
@@ -2675,7 +2710,7 @@ function snapRun() {
   return { v: 1, hero: G.heroId, level: G.LV.id, seed: G.terrain.seed, t: G.t, kills: G.kills, gold: G.gold,
     lab: G.labour || 0, bp: G.bossPlan || null, bossN: G.bossN || 0, eliteNext: G.eliteNext, eliteN: G.eliteN, swarmNext: G.swarmNext,
     bs: G.enemies.filter(e => e.boss && e.hp > 0).map(b => ({ n: b.boss, f: b.hp / b.maxHp })),   // every boss still alive, as wounded as he is
-    revives: G.revives, rerolls: G.rerolls, banishes: G.banishes, banned: G.banned || [], pc: G.pacts || [], un: G.unionN || 0, curse: G.curse || 0, bare: !!G.bare,
+    revives: G.revives, rerolls: G.rerolls, banishes: G.banishes, banned: G.banned || [], pc: G.pacts || [], un: G.unionN || 0, curse: G.curse || 0, ch: G.challenge || '', bare: !!G.bare,
     sp: G.space ? 1 : 0, ac: { evo: G.evoN || 0, bs: G.bossSlain || [], camps: G.campsDone || 0, ships: G.shipsSunk || 0, walls: G.wallsDown || 0, unt: G.untouchedSet ? !!G.untouched : null },   // achievement counters   // lost from saves 0.11.3 to 0.13.0: a comment swallowed them
     pending: G.pending + (G.state === 'levelup' ? 1 : 0), chests: G.chestQueue,
     h: { x: h.x, y: h.y, hp: h.hp, xp: h.xp, level: h.level, next: h.next },
@@ -2698,7 +2733,7 @@ function continueRun() {
   G.weapons = {}; for (const [k, l] of Object.entries(s.w || {})) if (WEAPONS[k]) G.weapons[k] = { lvl: l, cd: 0.3, tick: 0, evo: (s.e || []).includes(k) && !!EVOS[k] };
   G.passives = Object.fromEntries(Object.entries(s.p || {}).filter(([k]) => PASSIVES[k]));   // drops retired passives
   // Saves from before the named bosses counted bosses due every 4 minutes from 5:00; they map onto the new 5, 10, 15.
-  Object.assign(G, { t: s.t, kills: s.kills, gold: s.gold, bossN: s.bossNext ? BOSSES.filter(B => B.at < s.t).length : s.bossN || 0, eliteNext: s.eliteNext ?? Math.max(PACE.elite, s.t + 20), eliteN: s.eliteN || 0, swarmNext: s.swarmNext, revives: s.revives ?? up('revival'), rerolls: s.rerolls ?? 2 + up('reroll'), pacts: (s.pc || []).filter(k => PACTS[k]), unionN: s.un || 0, banishes: s.banishes ?? up('banish'), banishMax: up('banish'), banned: s.banned || [], curse: s.curse ?? 0, bare: !!s.bare, evoN: s.ac?.evo || 0, bossSlain: s.ac?.bs || [], campsDone: s.ac?.camps || 0, shipsSunk: s.ac?.ships || 0, wallsDown: s.ac?.walls || 0, untouchedSet: s.ac?.unt != null, untouched: !!s.ac?.unt, pending: s.pending || 0, chestQueue: s.chests || [] });
+  Object.assign(G, { challenge: s.ch || '', t: s.t, kills: s.kills, gold: s.gold, bossN: s.bossNext ? BOSSES.filter(B => B.at < s.t).length : s.bossN || 0, eliteNext: s.eliteNext ?? Math.max(PACE.elite, s.t + 20), eliteN: s.eliteN || 0, swarmNext: s.swarmNext, revives: s.revives ?? up('revival'), rerolls: s.rerolls ?? 2 + up('reroll'), pacts: (s.pc || []).filter(k => PACTS[k]), unionN: s.un || 0, banishes: s.banishes ?? up('banish'), banishMax: up('banish'), banned: s.banned || [], curse: s.curse ?? 0, bare: !!s.bare, evoN: s.ac?.evo || 0, bossSlain: s.ac?.bs || [], campsDone: s.ac?.camps || 0, shipsSunk: s.ac?.ships || 0, wallsDown: s.ac?.walls || 0, untouchedSet: s.ac?.unt != null, untouched: !!s.ac?.unt, pending: s.pending || 0, chestQueue: s.chests || [] });
   Object.assign(G.hero, { x: s.h.x, y: s.h.y, xp: s.h.xp, level: s.h.level, next: s.h.next }); G.labour = s.lab || 0; G.bossPlan = s.bp && s.bp.length === BOSSES.length ? s.bp : null;   // runs saved before 20-minute runs plan again
   recalc(); G.hero.hp = Math.max(1, Math.min(s.h.hp, G.hero.maxHp));
   for (const b of [].concat(s.bs || [])) if (BOSSES[b.n - 1]) spawnBoss(b.n, b.f);   // older saves kept one boss, not a list
@@ -2724,13 +2759,15 @@ function newRun(heroId, levelId, seed) {
   store.set('tos_hero', heroId); meta.last = { hero: heroId, level: LV.id }; saveMeta(); updateHomeIcon();
   applyCursor(HD.side === 'Horde' ? 'orc' : 'human');
   G = { heroId, HD, LV, seed,
-    t: 0, kills: 0, spawnAcc: 0, bossN: 0, eliteNext: PACE.elite + graceFor() * GRACE.pace, grace: graceFor(), curse: curseOpen() ? Math.min(CURSE.max, meta.curse || 0) : 0, bare: Object.values(meta.ups).every(v => !v), eliteN: 0, final: false, swarmNext: 95, pending: 0, state: 'play', banner: null,
+    t: 0, kills: 0, spawnAcc: 0, bossN: 0, eliteNext: PACE.elite + graceFor() * GRACE.pace, grace: graceFor(), curse: curseOpen() ? Math.min(CURSE.max, meta.curse || 0) : 0, challenge: '', bare: Object.values(meta.ups).every(v => !v), eliteN: 0, final: false, swarmNext: 95, pending: 0, state: 'play', banner: null,
     hero: { x: 0, y: 0, face: Math.PI / 2, dir: 4, moveT: 0, hp: HD.hp, maxHp: HD.hp, armour: 0, speed: 70, regen: 0, magnet: 1, might: 1, haste: 1, area: 1, xp: 0, level: 1, next: xpFor(1), hurtT: 0, atkT: 0, atkDir: 4 },
     weapons: {}, passives: {}, enemies: [], shots: [], eshots: [], marks: [], hv: [0, 0], gems: [], fx: [], corpses: [], revives: 0, dieT: 0, numCount: 0, rerolls: 2, banishes: 0, banishMax: 0, banned: [], gold: 0, chestQueue: [], buffs: {}, stats: { dmg: 0, hp: 0, next: 60, mins: [], lastHit: null }
   };
   G.space = HD.side === 'Horde' && seed == null && (SPACE.force || Math.random() < SPACE.chance);   // idea 38: the rare Orcs in Space run
   addItem('w', HD.start); recalc(); G.hero.hp = G.hero.maxHp; logStart(); if (G.space) logEvent('orcs in space');
-  G.revives = up('revival'); G.rerolls = 2 + up('reroll'); G.banishes = G.banishMax = up('banish');   // one reroll every run is free (Phase V)
+  G.revives = up('revival') + up('secondwind'); G.rerolls = 2 + up('reroll'); G.banishes = G.banishMax = up('banish');
+  if (up('headstart')) G.pending = (G.pending || 0) + 1;
+  useSupplies(); payChallenge(); if (G.challenge) { recalc(); G.hero.hp = G.hero.maxHp; }   // one reroll every run is free (Phase V)
   G.fav = new Set(favOf(heroId)); G.pacts = [];
   if (typeof startLevel === 'function') startLevel();
   ensureAudio(); sfx('s_start'); playMusic('battle'); heroVoice('ready', 1);
@@ -2753,6 +2790,7 @@ function recalc() {
   h.magnet *= 1 + 0.15 * up('magnet'); h.speed *= 1 + 0.05 * up('speed'); h.haste *= 1 - 0.04 * up('haste');
   h.reach = 1 + 0.15 * p('reach'); h.dur = 1 + 0.15 * p('dur'); h.amount = p('amount'); h.crit = 0.08 * p('crit'); h.thorns = 6 * p('thorns');
   if (hasPact('blood')) { h.might *= 1.3; h.maxHp = Math.round(h.maxHp * 0.8); }
+  if (G.challenge === 'frail') h.maxHp = Math.round(h.maxHp * 0.5);
   if (hasPact('frenzy')) { h.haste *= 0.8; h.armour -= 2; }
   if (hasPact('vigour')) { h.maxHp += 50; h.speed *= 0.88; }
   if (HD.labour) h.might *= 1 + (G.labour || 0);   // Hard Labour: every coin collected
@@ -4431,6 +4469,43 @@ function logEnd(won) {
   if (L.dev) L.dev.input = [...(G.inputs || [])];
   const R = G.perf; if (R && R.n) L.fps = { avg: Math.round(R.n * 1000 / R.ms), low: R.low < 1e9 ? Math.round(R.low) : null, below30: +(R.slow / R.ms).toFixed(2) };   // the whole run: average, worst five seconds, share of time below 30   // what was used to play: touch, keys, mouse, pad
   L.at = Date.now(); const all = store.get('tos_logs', []); all.push(L); store.set('tos_logs', all.slice(-LOGS_KEPT));
+  queueRunLog(L);
+}
+// Run logs sent automatically (Jon, 3 December 2026): to his own Google Apps Script web app, which adds each run as a row
+// in his sheet. Off for everyone: it only runs on a device where its address and key have been pasted into Settings,
+// Run log inbox. They're kept in this device's storage only (not in save codes, the repo or the game's code).
+// One POST per finished run, JSON sent as text/plain (no preflight); the reply is ok, duplicate, ignored or error.
+// Runs that can't be sent (offline) wait in a queue and go later; the script skips exact repeats, so retries are safe.
+const INBOX_KEY = 'tos_inbox', INBOX_Q = 'tos_inbox_q';
+const inbox = () => { const v = store.get(INBOX_KEY, null); return v && v.url && v.key ? v : null; };
+async function queueRunLog(L) {
+  if (!inbox()) return;
+  try { const q = store.get(INBOX_Q, []); q.push({ key: null, code: await runLogCode(L), ver: L.ver, hero: L.hero, level: L.level, won: !!L.won, t: L.t, kills: L.kills, device: L.dev && L.dev.kind || '' }); store.set(INBOX_Q, q.slice(-30)); } catch (e) {}
+  sendRunLogs();
+}
+let inboxBusy = false;
+async function sendRunLogs(quiet) {
+  const ib = inbox(); if (!ib || inboxBusy || navigator.onLine === false) return;
+  inboxBusy = true; let sent = 0;
+  try {
+    let q = store.get(INBOX_Q, []);
+    while (q.length) {
+      const item = { ...q[0], key: ib.key }; let reply = '';
+      try { const r = await fetch(ib.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(item) }); reply = (await r.text()).trim().toLowerCase(); } catch (e) { break; }
+      if (reply === 'error') break;   // try again later
+      q = store.get(INBOX_Q, []); q.shift(); store.set(INBOX_Q, q); if (reply === 'ok') sent++;
+    }
+  } finally { inboxBusy = false; }
+  if (sent && !quiet) toast(sent === 1 ? 'Run sent' : `${sent} runs sent`);
+}
+addEventListener('online', () => sendRunLogs());
+function showInbox(msg) {
+  const ib = store.get(INBOX_KEY, null) || {}, q = store.get(INBOX_Q, []).length;
+  showMenu(`<h2>Run log inbox</h2><p class="help">Sends each finished run's log to your own web app. Paste its address and key on each device; they stay on this device only. Leave them empty to keep it off.</p>
+    <p class="help">${inbox() ? 'On.' : 'Off.'}${q ? ` ${q} run${q > 1 ? 's' : ''} waiting to send.` : ''}${msg ? ' ' + msg : ''}</p>
+    <input id="inboxUrl" class="savecode one" type="url" placeholder="Web app address" value="${(ib.url || '').replace(/"/g, '&quot;')}" autocomplete="off" spellcheck="false">
+    <input id="inboxKey" class="savecode one" type="password" placeholder="Key" value="${(ib.key || '').replace(/"/g, '&quot;')}" autocomplete="off">
+    <div class="opts set"><button class="opt" data-act="inboxsave">Save</button><button class="opt" data-act="inboxtest">Test</button><button class="opt" data-act="inboxoff">Turn off</button><button class="opt" data-act="history" data-back>Back</button></div>`);
 }
 async function runLogCode(L) {
   const bytes = new TextEncoder().encode(JSON.stringify(L));
@@ -5323,6 +5398,14 @@ overlay.addEventListener('click', e => {
   else if (act === 'quick') { const l = meta.last; if (heroOpen(l.hero) && levelOpen(LEVELS.findIndex(L => L.id === l.level))) newRun(l.hero, l.level); }
   else if (act === 'continue') continueRun();
   else if (act === 'history') showHistory();
+  else if (act === 'inbox') showInbox();
+  else if (act === 'inboxsave') { const url = ($('#inboxUrl').value || '').trim(), key = ($('#inboxKey').value || '').trim();
+    if (url && !/^https:\/\//.test(url)) return showInbox('The address must start with https://.');
+    if (url && key) store.set(INBOX_KEY, { url, key }); else store.del(INBOX_KEY); showInbox(url && key ? 'Saved.' : 'Off.'); sendRunLogs(); }
+  else if (act === 'inboxtest') { const url = ($('#inboxUrl').value || '').trim(); if (!/^https:\/\//.test(url)) return showInbox('Paste the address first.');
+    fetch(url).then(r => r.text()).then(t => showInbox(/running/i.test(t) ? 'The inbox answered: it\'s running.' : 'It answered, but not as expected.'), () => showInbox('No answer: check the address, or your connection.')); }
+  else if (act === 'inboxoff') { store.del(INBOX_KEY); showInbox('Off.'); }
+  else if (act === 'copylogs') copyNewLogs(b);
   else if (act === 'runlog') showRunLog(b.dataset.at ? +b.dataset.at : null);
   else if (act === 'endscreen') { if (G && G.endHtml) { showMenu(G.endHtml); overlay.querySelector('.panel')?.classList.add('wide', 'scrolls'); fitPanel(); } else showTitle(); }
   else if (act === 'exportsave') showSaveCode('export');
@@ -5334,6 +5417,7 @@ overlay.addEventListener('click', e => {
     showMenu(`<h2>Abandon this run?</h2><p class="sub">Your gold so far is kept.</p><div class="opts row"><button class="opt" data-act="keep" data-back>Keep playing</button><button class="opt" data-act="${q ? 'quit' : 'retry'}">${q ? 'Quit' : 'Restart'}</button></div>`); }
   else if (act === 'keep') pauseRun(true);
   else if (act === 'curse') { meta.curse = ((meta.curse || 0) + 1) % (CURSE.max + 1); saveMeta(); const box = overlay.querySelector('#fieldInfo'); if (box) { delete box.dataset.level; showFieldInfo(b); const nb = overlay.querySelector('[data-act=curse]'); const i = opts().indexOf(nb); if (i >= 0) { sel = i; highlight(); } } }
+  else if (act === 'challenge') { const ks = ['', ...Object.keys(CHALLENGES)]; meta.challenge = ks[(ks.indexOf(meta.challenge || '') + 1) % ks.length]; saveMeta(); const box = overlay.querySelector('#fieldInfo'); if (box) { delete box.dataset.level; showFieldInfo(b); const nb = overlay.querySelector('[data-act=challenge]'); const i = opts().indexOf(nb); if (i >= 0) { sel = i; highlight(); } } }
   else if (act === 'lab') openLab();
   else if (act === 'import') showImport();
   else if (act === 'impdir') { impBusy(); $('#labPick').click(); }
@@ -5359,6 +5443,19 @@ overlay.addEventListener('click', e => {
     resetArmed = false; resetProgress(); showTitle(); toast('Progress reset. Your game files and settings are kept.');
   }
   else if (act === 'buy') { buyUp(b.dataset.id); showShop(b.dataset.id); }
+  else if (act === 'quarter') { if (mu.kind && String(mu.kind).startsWith('song:')) playMusic('menu'); showQuarter(); }
+  else if (act === 'supplies') showSupplies();
+  else if (act === 'supply') { const k = b.dataset.k, c = SUPPLIES[k].cost; if (meta.gold >= c) { meta.gold -= c; spend(c); (meta.supplies ||= {})[k] = (meta.supplies[k] || 0) + 1; saveMeta(); sfx('s_buy', 0); } showSupplies(k); }
+  else if (act === 'wardrobe') showWardrobe();
+  else if (act === 'look') { const id = b.dataset.id, k = b.dataset.k, L = LOOKS[id].find(l => l[0] === k), key = id + ':' + k; meta.looks ||= []; meta.wear ||= {};
+    if (!meta.looks.includes(key)) { if (meta.gold < L[3]) return; meta.gold -= L[3]; spend(L[3]); meta.looks.push(key); meta.wear[id] = k; sfx('s_buy', 0); }
+    else meta.wear[id] = meta.wear[id] === k ? '' : k;
+    saveMeta(); rebuildSprites(); showWardrobe(key); }
+  else if (act === 'music') { if (!meta.music) { if (meta.gold < 1500) return; meta.gold -= 1500; spend(1500); meta.music = true; saveMeta(); sfx('s_buy', 0); } ensureAudio(); showMusicRoom(); }
+  else if (act === 'song') { ensureAudio(); playMusic('song:' + b.dataset.id); showMusicRoom(b.dataset.id); }
+  else if (act === 'shop') { if (mu.kind && String(mu.kind).startsWith('song:')) playMusic('menu'); showShop(); }
+  else if (act === 'prestige') showPrestige(false);
+  else if (act === 'prestigego') { if (b.dataset.sure !== '1') return showPrestige(true); meta.prestige = (meta.prestige || 0) + 1; meta.ups = {}; meta.spent = 0; saveMeta(); sfx('s_level', 0); showShop(); }
   else if (act === 'refund') { meta.gold += meta.spent; meta.spent = 0; meta.ups = {}; saveMeta(); showShop(); }
   else if (act === 'resume') { hideMenu(); G.state = 'play'; showHudBtns(true); musicDuck(false); }
   else if (act === 'pause') pauseRun(true);
@@ -5483,10 +5580,11 @@ function fieldDetails(L, i, heroId) {
   const why = open ? L.blurb : `Play ${FIELD_RUNS} runs in ${LEVELS[i - 1].name} (${Math.min(FIELD_RUNS, fieldRuns(LEVELS[i - 1].id))} so far) and survive ${fmtTime(UNLOCK_T)} there to unlock (best ${fmtTime(P_().lv[LEVELS[i - 1].id] || 0)}).`;
   return `<div class="hinfo-in"><div><span class="nm">${L.name}</span>
     <span class="ds">${why}</span>${L.test ? '<span class="ds">A prototype, open to try while it is being built. It may change a lot.</span>' : ''}${open ? `<span class="ds">Your best here: ${best ? fmtTime(best) : 'not played yet'}.</span>` : ''}
-    ${open && curseOpen() ? `<span class="ds">${(mstat().curseWon[L.id] ?? -1) >= 1 ? `Won here at curse ${mstat().curseWon[L.id]}.` : mstat().winsOn[L.id] ? 'Won here without a curse.' : 'Not won here yet.'} ${curseLine()}</span>` : ''}
-    ${open ? `<div class="opts"><button class="opt primary" data-act="start" data-id="${heroId}" data-level="${L.id}">Fight here</button>${curseOpen() ? `<button class="opt" data-act="curse" data-id="${heroId}" data-level="${L.id}">Curse: ${meta.curse ? meta.curse : 'none'}</button>` : ''}</div>` : ''}</div></div>`;
+    ${open && curseOpen() ? `<span class="ds">${(mstat().curseWon[L.id] ?? -1) >= 1 ? `Won here at curse ${mstat().curseWon[L.id]}.` : mstat().winsOn[L.id] ? 'Won here without a curse.' : 'Not won here yet.'} ${curseLine()} ${challengeLine()}</span>` : ''}
+    ${open ? `<div class="opts fieldbtns"><button class="opt primary" data-act="start" data-id="${heroId}" data-level="${L.id}">Fight here</button>${curseOpen() ? `<button class="opt" data-act="curse" data-id="${heroId}" data-level="${L.id}">Curse: ${meta.curse ? meta.curse : 'none'}</button><button class="opt" data-act="challenge" data-id="${heroId}" data-level="${L.id}">Challenge: ${CHALLENGES[meta.challenge] ? CHALLENGES[meta.challenge].name : 'none'}</button>` : ''}</div>` : ''}</div></div>`;
 }
 // The curse, chosen on the battlefield screen once you've won (each press steps it up, back to none after the last).
+function challengeLine() { const c = CHALLENGES[meta.challenge]; return c ? `Challenge: ${c.name}. ${c.desc} Entry ${c.fee} gold${meta.gold < c.fee ? ' (you have ' + meta.gold + ': not enough, so it won\'t apply)' : ''}; 50% more gold, and an achievement for a win.` : ''; }
 function curseLine() { const c = meta.curse || 0; return c ? `Curse ${c}: enemies have ${Math.round(CURSE.hp * c * 100)}% more health and come ${Math.round(CURSE.spawn * c * 100)}% faster; you earn ${Math.round(CURSE.gold * c * 100)}% more gold.` : `A curse makes enemies tougher and more numerous, for more gold.`; }
 function showFieldInfo(b) {
   const box = overlay.querySelector('#fieldInfo'); if (!box || box.dataset.level === b.dataset.level) return;
@@ -5739,6 +5837,13 @@ function loadSaveCode() {
   if (d.run) store.set(RUN_KEY, d.run); else store.del(RUN_KEY);
   showTitle();
 }
+const newLogs = () => { const done = new Set(store.get('tos_logs_copied', [])); return store.get('tos_logs', []).filter(L => !done.has(L.at)); };
+async function copyNewLogs(btn) {
+  const L = newLogs(); if (!L.length) { btn.textContent = 'Nothing new'; return; }
+  const text = (await Promise.all(L.map(runLogCode))).join('\n\n');
+  let ok = false; try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {}
+  if (ok) { store.set('tos_logs_copied', [...store.get('tos_logs_copied', []), ...L.map(x => x.at)].slice(-40)); btn.textContent = `Copied ${L.length}!`; } else btn.textContent = 'Could not copy';
+}
 function showHistory() {
   if (!runs.length) return showMenu(`<h2>Run history</h2><p class="sub">Finish a run and it will be recorded here.</p><div class="opts"><button class="opt" data-act="settings" data-from="title" data-back>Back</button></div>`);
   const by = {}; for (const r of runs) { const k = r.hero + '|' + r.level, o = by[k] ||= { hero: r.hero, level: r.level, n: 0, wins: 0, sum: 0, best: 0 }; o.n++; o.wins += r.won; o.sum += r.t; o.best = Math.max(o.best, r.t); }
@@ -5752,25 +5857,74 @@ function showHistory() {
   const wins = runs.filter(r => r.won).length;
   showMenu(`<h2>Run history</h2><p class="sub">${runs.length} runs, ${wins} won (${Math.round(wins / runs.length * 100)}%).${dl ? ' Deaths: ' + dl + '.' : ''}</p>
     <div class="stats hist">${rows}</div><h3 class="side">Latest runs</h3><div class="stats hist">${last}</div>
-    ${logBtns ? `<h3 class="side">Run logs</h3><p class="help">Copy a run's log to send it for tuning.</p><div class="opts buyrow">${logBtns}</div>` : ''}
+    ${logBtns ? `<h3 class="side">Run logs</h3><p class="help">Copy a run's log to send it for tuning, or every log you haven't copied yet in one go.</p><div class="opts buyrow"><button class="opt" data-act="copylogs">Copy all new run logs (${newLogs().length})</button><button class="opt" data-act="inbox">Run log inbox${inbox() ? ': on' : ''}</button>${logBtns}</div>` : ''}
     <div class="opts" style="margin-top:12px"><button class="opt" data-act="settings" data-from="title" data-back>Back</button></div>`);
+}
+// Gold spent on anything (the tally on the Armoury and the spending achievements). Refunds don't take it back.
+function spend(c) { meta.used = (meta.used || 0) + c; }
+// More to spend gold on, off the Armoury: supplies, the Wardrobe, the music room and prestige.
+function showQuarter(focus) {
+  showMenu(`<h2>Quartermaster</h2><p class="sub">You have <b class="chestgold">${meta.gold} gold</b>.</p><div class="opts set">
+    <button class="opt" data-act="supplies">Supplies for your next run</button><button class="opt" data-act="wardrobe">Wardrobe: looks for your heroes</button>
+    <button class="opt" data-act="music">${meta.music ? 'Music room' : 'Music room: 1500 gold'}</button>${armouryFull() ? '<button class="opt" data-act="prestige">Prestige</button>' : ''}
+    <button class="opt" data-act="shop" data-back>Back</button></div>`);
+  if (focus) { const i = opts().findIndex(b => b.dataset.act === focus); if (i >= 0) { sel = i; highlight(); } }
+}
+function showSupplies(focus) {
+  const s = meta.supplies || {}, ks = Object.keys(SUPPLIES);
+  showMenu(`<h2>Supplies</h2><p class="sub">Bought now, used up by your next run. You have <b class="chestgold">${meta.gold} gold</b>.</p>
+    <div class="opts set">${ks.map(k => `<button class="opt" data-act="supply" data-k="${k}" ${meta.gold < SUPPLIES[k].cost ? 'disabled' : ''}>${SUPPLIES[k].name}: ${SUPPLIES[k].cost} gold (${s[k] || 0} ready)</button>`).join('')}
+    <button class="opt" data-act="quarter" data-back>Back</button></div>`);
+  if (focus) { sel = ks.indexOf(focus); highlight(); }
+}
+// 1. Cosmetics: other looks for some heroes, from the Unification mod, bought once and worn when you like.
+const LOOKS = {
+  lothar: [['knight', 'Knight of Lordaeron', 'hero/utherlothar', 600]], uther: [['crusader', 'Crusader', 'look/paladin', 800]],
+  alleria: [['hood', 'Green hood', 'look/ranger', 600]], zuljin: [['paint', 'Warpaint', 'look/berserker', 600]],
+  chogall: [['robes', 'Twilight robes', 'look/ogremage', 800]], khadgar: [['wizard', 'Kirin Tor robes', 'look/wizard', 800]],
+  medivh: [['violet', 'Violet robes', 'look/medivh', 1000]], peasant: [['black', 'Black jacket', 'look/peasant1', 400], ['cream', 'Cream jacket', 'look/peasant2', 400]],
+  peon: [['black', 'Black jacket', 'look/peon1', 400], ['cream', 'Cream jacket', 'look/peon2', 400]],
+};
+const lookOf = id => { const w = (meta.wear || {})[id]; return w && (LOOKS[id] || []).find(l => l[0] === w); };
+function showWardrobe(focus) {
+  const rows = Object.entries(LOOKS).filter(([id]) => heroShown(id)).flatMap(([id, ls]) => ls.map(([k, name, , cost]) => {
+    const own = (meta.looks || []).includes(id + ':' + k), on = (meta.wear || {})[id] === k;
+    return `<button class="opt" data-act="look" data-id="${id}" data-k="${k}" ${!own && meta.gold < cost ? 'disabled' : ''}>${HEROES[id].name.split(' ')[0]}: ${name}${on ? ' (worn)' : own ? ' (owned)' : ', ' + cost + ' gold'}</button>`; })).join('');
+  showMenu(`<h2>Wardrobe</h2><p class="sub">Other looks for your heroes. Buy one once, then wear it or take it off whenever you like. ${cfg.opts.sprites === 'classic' ? 'Art is set to Classic, so looks don\'t show until it\'s Updated again.' : ''} You have <b class="chestgold">${meta.gold} gold</b>.</p>
+    <div class="opts set">${rows}<button class="opt" data-act="quarter" data-back>Back</button></div>`);
+  if (focus) { const i = opts().findIndex(b => b.dataset.id + ':' + b.dataset.k === focus); if (i >= 0) { sel = i; highlight(); } }
+}
+// 6. The music room: every song, chosen and played (bought once).
+const SONGS = [['HUMAN1', 'Human I'], ['HUMAN2', 'Human II'], ['HUMAN3', 'Human III'], ['HUMAN4', 'Human IV'], ['HUMAN5', 'Human V'], ['HUMAN6', 'Human VI'],
+  ['ORC1', 'Orc I'], ['ORC2', 'Orc II'], ['ORC3', 'Orc III'], ['ORC4', 'Orc IV'], ['ORC5', 'Orc V'], ['ORC6', 'Orc VI'],
+  ['HWARROOM', 'Human war room'], ['OWARROOM', 'Orc war room'], ['HVICTORY', 'Human victory'], ['OVICTORY', 'Orc victory'], ['HDEFEAT', 'Human defeat'], ['ODEFEAT', 'Orc defeat']];
+function showMusicRoom(playing) {
+  const src = musicSource(), has = id => src === 'cd' ? mu.names.has(id) : midiHas(id);
+  const rows = SONGS.filter(([id]) => has(id)).map(([id, n]) => `<button class="opt" data-act="song" data-id="${id}">${n}${playing === id ? ' (playing)' : ''}</button>`).join('');
+  showMenu(`<h2>Music room</h2><p class="sub">${rows ? 'Choose a song.' : 'No music yet: it arrives with the game files.'}</p><div class="opts set">${rows}<button class="opt" data-act="quarter" data-back>Back</button></div>`);
+}
+// 3. Prestige: start the Armoury again for a rank that pays more gold for good. Upgrades bought are not refunded.
+function showPrestige(sure) {
+  const n = (meta.prestige || 0) + 1, pct = Math.round(PRESTIGE.gold * Math.min(PRESTIGE.max, n) * 100);
+  showMenu(`<h2>Prestige</h2><p class="sub">Give up every Armoury upgrade (they are not refunded) for prestige rank ${n}: ${pct}% more gold in every run, for good${n > PRESTIGE.max ? ' (the bonus stops growing after rank ' + PRESTIGE.max + ')' : ''}. Heroes, battlefields, looks and achievements stay.</p>
+    <div class="opts"><button class="opt" data-act="prestigego" data-sure="${sure ? 1 : 0}">${sure ? 'Press again to take rank ' + n : 'Take prestige rank ' + n}</button><button class="opt" data-act="quarter" data-back>Back</button></div>`);
 }
 function buyUp(id) {
   const c = upCost(id);
   if (up(id) >= UPGRADES[id].max || meta.gold < c) return;
-  meta.gold -= c; meta.spent += c; meta.ups[id] = up(id) + 1; saveMeta(); sfx('s_buy', 0);
+  meta.gold -= c; meta.spent += c; spend(c); meta.ups[id] = up(id) + 1; saveMeta(); sfx('s_buy', 0);
 }
 function showShop(focus) {
-  const ids = Object.keys(UPGRADES);
+  const ids = Object.keys(UPGRADES).filter(id => !UPGRADES[id].late || armouryFull());
   const rows = ids.map(id => {
     const U = UPGRADES[id], r = up(id), maxed = r >= U.max, c = upCost(id);
     return `<button class="opt card" data-act="buy" data-id="${id}" ${maxed || meta.gold < c ? 'disabled' : ''}>
       <span class="nm">${U.name}</span><span class="lv">Rank ${r} of ${U.max}</span><span class="ds">${U.desc}${U.max > 1 ? ' per rank' : ''}.</span>
       <span class="ds ${maxed ? 'new' : 'chestgold'}">${maxed ? 'Fully upgraded' : c + ' gold'}</span></button>`;
   }).join('');
-  showMenu(`<h2>Armoury</h2><p class="sub">Spend the gold you bring back from battle on permanent upgrades. You have <b class="chestgold">${meta.gold} gold</b>.</p>
+  showMenu(`<h2>Armoury</h2><p class="sub">Spend the gold you bring back from battle on permanent upgrades. You have <b class="chestgold">${meta.gold} gold</b> (${meta.earned || 0} earned and ${meta.used || 0} spent in all).${meta.prestige ? ` Prestige ${meta.prestige}: ${Math.round(PRESTIGE.gold * Math.min(PRESTIGE.max, meta.prestige) * 100)}% more gold.` : ''}</p>
     <div class="cards shop">${rows}</div>
-    <div class="opts" style="margin-top:10px"><button class="opt" data-act="refund" ${meta.spent ? '' : 'disabled'}>Refund all (${meta.spent} gold)</button><button class="opt" data-act="title" data-back>Back</button></div>`);
+    <div class="opts" style="margin-top:10px"><button class="opt" data-act="quarter">Quartermaster</button><button class="opt" data-act="refund" ${meta.spent ? '' : 'disabled'}>Refund all (${meta.spent} gold)</button><button class="opt" data-act="title" data-back>Back</button></div>`);
   if (focus) { sel = ids.indexOf(focus); highlight(); }
 }
 // Hero select: a compact tile per hero (both sides side by side) and a details pane for the one highlighted.
@@ -5867,10 +6021,10 @@ function choices(keep = []) {
   for (const id in WEAPONS) {
     const c = G.weapons[id]; if (ban.has('w:' + id) || WEAPONS[id].union) continue;
     if (c) { if (c.lvl < MAX_LVL) o.push({ kind: 'w', id, lvl: c.lvl + 1, wgt: 1.2 * (fav.has(id) ? 1.3 : 1) }); }
-    else if (wc < MAX_SLOTS && offerable(id)) o.push({ kind: 'w', id, lvl: 1, wgt: (WEAPONS[id].rare ? RARE.wgt : 0.8) * (fav.has(id) ? 2.2 : 1) });
+    else if (wc < MAX_SLOTS && G.challenge !== 'solo' && offerable(id)) o.push({ kind: 'w', id, lvl: 1, wgt: (WEAPONS[id].rare ? RARE.wgt : 0.8) * (fav.has(id) ? 2.2 : 1) });
   }
   const pw = 0.7 * 8 / Object.keys(PASSIVES).length;   // 13 passives now, not 8: each new one is rarer, so weapons come up as often as before
-  for (const id in PASSIVES) { const c = G.passives[id] || 0; if (ban.has('p:' + id)) continue; if (c) { if (c < pmax(id)) o.push({ kind: 'p', id, lvl: c + 1, wgt: 1 }); } else if (pc < MAX_SLOTS) o.push({ kind: 'p', id, lvl: 1, wgt: Object.keys(G.weapons).some(w => EVOS[w] && EVOS[w].p === id && !G.weapons[w].evo) ? 0.7 : pw }); }   // an evolution partner of a weapon you carry comes up as often as ever
+  for (const id in PASSIVES) { const c = G.passives[id] || 0; if (ban.has('p:' + id) || G.challenge === 'bare') continue; if (c) { if (c < pmax(id)) o.push({ kind: 'p', id, lvl: c + 1, wgt: 1 }); } else if (pc < MAX_SLOTS) o.push({ kind: 'p', id, lvl: 1, wgt: Object.keys(G.weapons).some(w => EVOS[w] && EVOS[w].p === id && !G.weapons[w].evo) ? 0.7 : pw }); }   // an evolution partner of a weapon you carry comes up as often as ever
   for (const k of keep) { const i = o.findIndex(c => c.kind === k.kind && c.id === k.id); if (i >= 0) out.push(o.splice(i, 1)[0]); }   // cards kept when one is banished
   const want = (G.HD.cards || 3) + (hasPact('tome') ? 1 : 0), pacts = Object.keys(PACTS).filter(k => !(G.pacts || []).includes(k) && !ban.has('c:' + k));
   const kept = keep.find(k => k.kind === 'c'); if (kept && pacts.includes(kept.id)) out.push({ kind: 'c', id: kept.id, lvl: 0 });
@@ -6112,7 +6266,7 @@ function runBreakdown() {
 // Bank the run's gold and unlock the next level. Returns the name of a newly unlocked level, if any.
 function bankRun() {
   if (G.banked) return null;
-  G.banked = true; G.bonus = Math.floor(Math.min(G.t, RUN_LEN) / 60) * ECON.minute; meta.gold += G.gold + G.bonus; store.del(RUN_KEY);   // a little extra for every minute survived
+  G.banked = true; G.bonus = Math.floor(Math.min(G.t, RUN_LEN) / 60) * ECON.minute; meta.gold += G.gold + G.bonus; meta.earned = (meta.earned || 0) + G.gold + G.bonus; store.del(RUN_KEY);   // a little extra for every minute survived
   const i = LEVELS.indexOf(G.LV); let unlocked = null;
   if (G.t >= UNLOCK_T && fieldRuns(LEVELS[i].id) >= FIELD_RUNS && i === meta.unlocked && i + 1 < LEVELS.length) { meta.unlocked = i + 1; unlocked = LEVELS[i + 1].name; }   // time on a battlefield before the next
   G.newHeroes = recordProgress();
@@ -6571,7 +6725,7 @@ async function boot() {
 // Keep a copy for playing offline when served from the web (GitHub Pages) or the test server.
 if ('serviceWorker' in navigator && /(^|\.)github\.io$|^localhost$/.test(location.hostname))
   navigator.serviceWorker.register('sw.js').catch(() => {});
-window.__tos = { BIND, bindTo, keyFor, padFor, showControls, get bindWait() { return bindWait; }, findMain, ICON_ENTRY, frameImage, moveDir, padHints, showHudBtns, cfg, resize, tacoPx, tacoOn, applyTaco, showTacoFit, viewH, recalc, fire, addItem, openLevelUp, weaponStats, evoStats, WEAPON_UNLOCKS, FAV, PACTS, PACT, RARE, NEW_W, unionable, forgeUnion, weaponOpen, unlockWeapons, fireNew, pmax, favOf, offerable, wTag, cardMeta, sheep, nameFor, get G() { return G; }, DB, md, packState, packLater, PACK, showSettings, musicSource, midiHas, midiSong, ensureAudio, playlistFor, LEVELS_IDS: () => LEVELS.map(l => l.id), tileSkin, hasFoe, pickType, NEWFOES, UNIF_ONLY, UNIF_ART, unif, unifSprite, UPGRADE_ROLES, upgradeArt, rebuildSprites, get A() { return A; }, SPIRE, spireWeak, wallRing, FINALS, SPACE, drawSpace, runLogCode, addGold, hpCol, voiceLines, voiceNote, ACH, CURSE, curseOpen, checkAchievements, P_, addMark, PERF, perfFrame, nextUp, loadTileset, WALL, WALL_SHAPE, wallRing, solidAt, GRACE, graceFor, updateHomeIcon, setHomeIcon: v => { HOME_ICON = v; }, livingBosses, tip, TIPS, PORTAL, portalPos, updatePortal, AMBUSH, updateAmbush, rebuildSprites, LEVELS, shipCells, shipAt, EARLY, BOSSFIGHT, BOSS_K, upCost, showTitle, catchUpUnlocks, newRun, update, A, Core, hitEnemy, spawnEnemy, cfg, SPEEDS, SPEED_NAMES, MUSIC, MENU_MUSIC, mu, loadTrack, playMusic, meta, terrainChunk, footBlocked, flowDir, FLOW, nearestLand, washAshore, PRISON, isPrisoner, BOAT, seaAt, boatFits, landNear, tryBoard, moveBoat, hurtBoat, setupBoats, deathRecap, srcName, RECAP, revealPrisoners, setupFortress, freePrisoner, isFortCamp, recordProgress, buyHero, nextUp, heroDetails, render, importFromHandle, findInstall, installPaths, usePowerup, POWERUPS, UPGRADES, endRun, get runs() { return runs; }, saveRun, continueRun, makeSaveCode, readSaveCode, unpackTrack, musicWorker, showBook, resetProgress, openLab, showImport, loadFiles, loadPack, isDemoMain, PACK, AUTO_ROLES, MPQ_SOUNDS, levelOpen, showLevels, showSaveCode, heroOpen, buyHero, HERO_UNLOCKS, START_HEROES, recordProgress, nextUp, showChoose, HERO_UNLOCKS, UPGRADE, upShare, TEAM, STRETCH, MID, PACE, ECON, showRunLog, runLogCode, HEROES, SECRET, LABOUR, rosterDone, revealSecret, setSafe: v => { safeOverride = v; resize(); }, get SAFE() { return SAFE; }, get VIEW() { return { W, H, SCALE }; }, fitStage, showAbout, runBreakdown, OPT_DEFS, LATE, FINAL, BOSS_HIT, BOSSES, BOSS_POOL, FINALS, FOES, spawnBoss, upCost, EVOS, evolve, evolvable, openChest, snapRun, pauseRun, choices, pickCard, drawFromBag, iconKey, ITEM_ICONS, WEAPONS, PASSIVES, MAX_LVL };
+window.__tos = { showQuarter, mstat, queueRunLog, sendRunLogs, showInbox, newLogs, showShop, showWardrobe, showSupplies, showMusicRoom, showPrestige, armouryFull, LOOKS, CHALLENGES, SUPPLIES, BIND, bindTo, keyFor, padFor, showControls, get bindWait() { return bindWait; }, findMain, ICON_ENTRY, frameImage, moveDir, padHints, showHudBtns, cfg, resize, tacoPx, tacoOn, applyTaco, showTacoFit, viewH, recalc, fire, addItem, openLevelUp, weaponStats, evoStats, WEAPON_UNLOCKS, FAV, PACTS, PACT, RARE, NEW_W, unionable, forgeUnion, weaponOpen, unlockWeapons, fireNew, pmax, favOf, offerable, wTag, cardMeta, sheep, nameFor, get G() { return G; }, DB, md, packState, packLater, PACK, showSettings, musicSource, midiHas, midiSong, ensureAudio, playlistFor, LEVELS_IDS: () => LEVELS.map(l => l.id), tileSkin, hasFoe, pickType, NEWFOES, UNIF_ONLY, UNIF_ART, unif, unifSprite, UPGRADE_ROLES, upgradeArt, rebuildSprites, get A() { return A; }, SPIRE, spireWeak, wallRing, FINALS, SPACE, drawSpace, runLogCode, addGold, hpCol, voiceLines, voiceNote, ACH, CURSE, curseOpen, checkAchievements, P_, addMark, PERF, perfFrame, nextUp, loadTileset, WALL, WALL_SHAPE, wallRing, solidAt, GRACE, graceFor, updateHomeIcon, setHomeIcon: v => { HOME_ICON = v; }, livingBosses, tip, TIPS, PORTAL, portalPos, updatePortal, AMBUSH, updateAmbush, rebuildSprites, LEVELS, shipCells, shipAt, EARLY, BOSSFIGHT, BOSS_K, upCost, showTitle, catchUpUnlocks, newRun, update, A, Core, hitEnemy, spawnEnemy, cfg, SPEEDS, SPEED_NAMES, MUSIC, MENU_MUSIC, mu, loadTrack, playMusic, meta, terrainChunk, footBlocked, flowDir, FLOW, nearestLand, washAshore, PRISON, isPrisoner, BOAT, seaAt, boatFits, landNear, tryBoard, moveBoat, hurtBoat, setupBoats, deathRecap, srcName, RECAP, revealPrisoners, setupFortress, freePrisoner, isFortCamp, recordProgress, buyHero, nextUp, heroDetails, render, importFromHandle, findInstall, installPaths, usePowerup, POWERUPS, UPGRADES, endRun, get runs() { return runs; }, saveRun, continueRun, makeSaveCode, readSaveCode, unpackTrack, musicWorker, showBook, resetProgress, openLab, showImport, loadFiles, loadPack, isDemoMain, PACK, AUTO_ROLES, MPQ_SOUNDS, levelOpen, showLevels, showSaveCode, heroOpen, buyHero, HERO_UNLOCKS, START_HEROES, recordProgress, nextUp, showChoose, HERO_UNLOCKS, UPGRADE, upShare, TEAM, STRETCH, MID, PACE, ECON, showRunLog, runLogCode, HEROES, SECRET, LABOUR, rosterDone, revealSecret, setSafe: v => { safeOverride = v; resize(); }, get SAFE() { return SAFE; }, get VIEW() { return { W, H, SCALE }; }, fitStage, showAbout, runBreakdown, OPT_DEFS, LATE, FINAL, BOSS_HIT, BOSSES, BOSS_POOL, FINALS, FOES, spawnBoss, upCost, EVOS, evolve, evolvable, openChest, snapRun, pauseRun, choices, pickCard, drawFromBag, iconKey, ITEM_ICONS, WEAPONS, PASSIVES, MAX_LVL };
 boot();
 })();
 </script>

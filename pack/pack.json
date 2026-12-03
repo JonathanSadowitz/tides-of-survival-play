@@ -1,5 +1,5 @@
 {
- "version": "ff8aa60bfd3a",
+ "version": "47738912a824",
  "built": "2026-12-03",
  "files": [
   {
@@ -317,8 +317,8 @@
   {
    "name": "UNIF.WAR",
    "file": "unif.war",
-   "size": 4091790,
-   "sha": "e52bd494be80667b",
+   "size": 4674846,
+   "sha": "2694c334bf012cd8",
    "names": [
     "tiles/ForestRegular/ppl",
     "tiles/ForestRegular/vx4",
@@ -368,6 +368,16 @@
     "hero/lothar",
     "hero/zuljin",
     "unit/femalearcher",
+    "look/paladin",
+    "look/ranger",
+    "look/berserker",
+    "look/ogremage",
+    "look/wizard",
+    "look/medivh",
+    "look/peasant1",
+    "look/peasant2",
+    "look/peon1",
+    "look/peon2",
     "hero/medivh",
     "icon/port",
     "unit/rifleman",
@@ -376,7 +386,7 @@
    ],
    "gz": {
     "file": "unif.war.gz",
-    "size": 1640110
+    "size": 1967519
    }
   },
   {
