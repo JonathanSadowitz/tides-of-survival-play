@@ -218,7 +218,7 @@
   @media (prefers-reduced-motion:reduce){ .unlockcard .upic{animation:none} }
   .recent h3{margin:0 0 4px} .rbars{display:flex;gap:4px;align-items:flex-end;height:78px;padding:2px 0 16px;border-bottom:1px solid #6b5228}
   .rbar{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;position:relative;min-width:0}
-  .rbar i{display:block;background:#8a3a2a;border-radius:2px 2px 0 0} .rbar.won i{background:var(--gold)} .rbar.now i{outline:2px solid #fff}
+  .rbar i{display:block;background:#8a3a2a;border-radius:2px 2px 0 0} .rbar.won i{background:var(--gold)} .rbar{cursor:pointer} .rbar.pick i{outline:2px solid #fff} .rbar.now span{color:var(--gold)} .recent .rinfo{min-height:2.6em;margin:18px 0 2px}
   .rbar span{position:absolute;bottom:-16px;left:0;right:0;text-align:center;font-size:13px;opacity:.85;white-space:nowrap}
   .recent{margin-bottom:10px}
   .arm .bookwiki{min-height:0} .arm .booklist{max-height:min(calc(46 * var(--vh)),340px)} .arm .bookdetail .bookcard{min-height:0} .arm .booklist .ctitle{display:flex!important;flex-direction:row!important;gap:10px;align-items:baseline} .arm .booklist .lv{font-size:14px;opacity:.85}   /* the Armoury's upgrades list */
@@ -1216,7 +1216,7 @@ addEventListener('gamepadconnected', () => { if (G && G.state === 'play') showHu
 addEventListener('gamepaddisconnected', () => { if (G && G.state === 'play') showHudBtns(true); if (menuOpen()) { padHints(); wcify(overlay); } });
 function cycleSpeed() { cfg.opts.speed = SPEEDS[(SPEEDS.indexOf(cfg.opts.speed) + 1) % SPEEDS.length]; saveCfg(); speedIcon(); if (G && G.log) logEvent(`speed ${cfg.opts.speed}`); if (G && G.state === 'play') banner(`Game speed: ${speedName(cfg.opts.speed)}`); }
 // The version: kept in step with package.json. The deploy script stamps BUILD with the commit and date.
-const VERSION = '0.36.0', BUILD = 'b3d37c0 2026-12-06';
+const VERSION = '0.36.1', BUILD = '961e183 2026-12-06';
 const ITCH_URL = 'https://captmurdock.itch.io/tides-of-survival';
 const RUN_LEN = 20 * 60;   // Phase G: 20 minutes (was 15)
 // The first minutes are gentler: enemy numbers, health and damage ease up to full strength over seven minutes,
@@ -5374,7 +5374,9 @@ function moveDir(dx, dy) {
 // A row of tabs (the Book of War, the Armoury, Options): the current one outlined; L and R step through them.
 function tabRow(act, tabs, cur, attrs = '') { return `<div class="opts buyrow booktabs">${tabs.map(([k, l]) => `<button class="opt${k === cur ? ' cur' : ''}" data-act="${act}" data-tab="${k}"${attrs}>${l}</button>`).join('')}</div>`; }
 function shoulderTab(d) {
-  const tabs = [...overlay.querySelectorAll('.booktabs [data-tab]')]; if (!tabs.length) return false;
+  const tabs = [...overlay.querySelectorAll('.booktabs [data-tab]')];
+  if (!tabs.length) { const bars = [...overlay.querySelectorAll('.rbar')]; if (!bars.length) return false;   // the end screen: L and R step through the last ten runs
+    const i = bars.findIndex(b => b.classList.contains('pick')); pickBar(bars[Math.max(0, Math.min(bars.length - 1, (i < 0 ? bars.length - 1 : i) + d))]); return true; }
   const i = Math.max(0, tabs.findIndex(t => t.classList.contains('cur'))); tabs[(i + d + tabs.length) % tabs.length].click(); return true;
 }
 // What the controller's buttons do on this menu, in a line at its foot (only while a controller is connected).
@@ -5384,7 +5386,8 @@ function padHints() {
   const n = a => padName(padFor(a)), lv = !!p.querySelector('[data-act=pick]'), parts = [n('choose') + ' choose'];
   if (lv) { if (p.querySelector('[data-act=reroll]')) parts.push(n('reroll') + ' reroll'); if (p.querySelector('[data-act=banish]')) parts.push(n('banish') + ' banish'); parts.push(n('skip') + (G && G.banishing ? ' cancel' : ' skip')); }
   else if (p.querySelector('[data-back]')) parts.push(n('back') + ' back');
-  if (p.querySelector('[data-act=book][data-tab]')) parts.push(`${n('tabL')} and ${n('tabR')} tabs`);
+  if (p.querySelector('.booktabs [data-tab]')) parts.push(`${n('tabL')} and ${n('tabR')} tabs`);   // the Book of War, the Armoury, Options
+  else if (p.querySelector('.rbar')) parts.push(`${n('tabL')} and ${n('tabR')} your last runs`);
   p.insertAdjacentHTML('beforeend', `<p class="sub padhints">${parts.join(', ')}</p>`);
 }
 function clickSel() { const b = opts()[sel]; if (b) b.click(); }
@@ -5405,6 +5408,7 @@ function menuKey(code) {
 overlay.addEventListener('pointermove', e => { const b = e.target.closest('button.opt'); if (b) { const i = opts().indexOf(b); if (i >= 0 && i !== sel) { sel = i; highlight(); } } });
 overlay.addEventListener('pointerdown', () => { pressAt = performance.now(); });
 overlay.addEventListener('click', e => {
+  const bar = e.target.closest && e.target.closest('.rbar'); if (bar) { pickBar(bar); return; }
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act;
   if (e.detail > 0 && RUN_MENU.has(act) && pressAt < menuLockUntil) return;   // a real click that began too early
@@ -6351,10 +6355,17 @@ function recentStrip() {
   const lv = id => (LEVELS.find(l => l.id === id) || { name: id }).name, hn = id => HEROES[id] ? HEROES[id].name.split(' ')[0] : id;
   const why = r => r.won ? 'won' : (KILLER[r.by] || srcName(r.by || '?')).toLowerCase();
   const top_ = Math.max(300, ...last.map(r => Math.min(r.t, RUN_LEN)));   // scaled to the longest of them, so short runs still show their differences
-  const bars = last.map((r, i) => `<div class="rbar${r.won ? ' won' : ''}${i === last.length - 1 ? ' now' : ''}" title="${hn(r.hero)}, ${lv(r.level)}: ${r.won ? 'won' : 'fell at ' + fmtTime(r.t) + ' to ' + why(r)}"><i style="height:${Math.max(4, Math.round(Math.min(r.t, RUN_LEN) / top_ * 100))}%"></i><span>${fmtTime(r.t)}</span></div>`).join('');
+  const info = r => `${hn(r.hero)}, ${lv(r.level)}: ${r.won ? 'won at ' + fmtTime(r.t) : 'fell at ' + fmtTime(r.t) + ' to ' + why(r)}${r.curse ? `, curse ${r.curse}` : ''}.`;
+  // Each bar can be tapped (or stepped through with L and R on a controller) to show its run in the line below: hovering is no use on a phone.
+  const bars = last.map((r, i) => `<div class="rbar${r.won ? ' won' : ''}${i === last.length - 1 ? ' now pick' : ''}" data-info="${info(r)}" title="${info(r)}"><i style="height:${Math.max(4, Math.round(Math.min(r.t, RUN_LEN) / top_ * 100))}%"></i><span>${fmtTime(r.t)}</span></div>`).join('');
   const ends = {}; for (const r of last) if (!r.won) { const k = KILLER[r.by] || srcName(r.by || '?'); ends[k] = (ends[k] || 0) + 1; }
   const top = Object.entries(ends).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${k.charAt(0).toUpperCase() + k.slice(1)} ${n}`).join(', ');
-  return `<div class="recent"><h3>Your last ${last.length} runs</h3><div class="rbars" aria-label="Time survived in your last ${last.length} runs">${bars}</div>${top ? `<p class="help">Ended by: ${top}.</p>` : ''}</div>`;
+  return `<div class="recent"><h3>Your last ${last.length} runs</h3><div class="rbars" aria-label="Time survived in your last ${last.length} runs">${bars}</div><p class="help rinfo" aria-live="polite">This run: ${info(last[last.length - 1])}</p>${top ? `<p class="help">Ended by: ${top}.</p>` : ''}</div>`;
+}
+function pickBar(b) {
+  const bars = [...overlay.querySelectorAll('.rbar')], i = bars.indexOf(b), info = overlay.querySelector('.rinfo'); if (i < 0 || !info) return;
+  bars.forEach(x => x.classList.toggle('pick', x === b));
+  info.textContent = `${i === bars.length - 1 ? 'This run' : bars.length - 1 - i === 1 ? 'The run before' : `${bars.length - 1 - i} runs ago`}: ${b.dataset.info}`;
 }
 // The fuller end of a run: damage by weapon, healing and damage taken, and health over time.
 function runBreakdown() {
