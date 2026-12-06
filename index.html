@@ -209,6 +209,26 @@
   #overlay.banishing .card{outline:2px dashed #e0442a;outline-offset:-3px} #overlay.banishing .banishnote{color:#ff9a80}
   .cicon.ach{object-fit:contain;padding:3px;background:#1a1208} .cicon.ach.dim{filter:grayscale(1) brightness(.5)}
   .wcstage button.opt.two{flex-direction:column;gap:1px} .wcstage button.opt .ago{display:block;opacity:.85;font-size:9px;line-height:1}
+  /* Unlock cards and the last ten runs at the end of a run (Phase AB) */
+  .unlockcard{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;min-width:min(420px,80vw);padding:6px 0 4px}
+  .unlockcard .ukind{font-size:16px;letter-spacing:.06em;text-transform:uppercase} .unlockcard h2{margin:2px 0}
+  .unlockcard .upic{display:flex;justify-content:center;align-items:center;min-height:100px;animation:upop .45s ease-out}
+  .unlockcard .upic .cicon{width:84px!important;height:auto!important} .unlockcard .upic canvas.hpic{width:116px!important;height:96px!important;image-rendering:pixelated} .unlockcard .upic canvas.fpic{width:192px;height:144px;image-rendering:pixelated;border:1px solid var(--gold2)}
+  @keyframes upop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+  @media (prefers-reduced-motion:reduce){ .unlockcard .upic{animation:none} }
+  .recent h3{margin:0 0 4px} .rbars{display:flex;gap:4px;align-items:flex-end;height:78px;padding:2px 0 16px;border-bottom:1px solid #6b5228}
+  .rbar{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;position:relative;min-width:0}
+  .rbar i{display:block;background:#8a3a2a;border-radius:2px 2px 0 0} .rbar.won i{background:var(--gold)} .rbar.now i{outline:2px solid #fff}
+  .rbar span{position:absolute;bottom:-16px;left:0;right:0;text-align:center;font-size:13px;opacity:.85;white-space:nowrap}
+  .recent{margin-bottom:10px}
+  .arm .bookwiki{min-height:0} .arm .booklist{max-height:min(calc(46 * var(--vh)),340px)} .arm .bookdetail .bookcard{min-height:0} .arm .booklist .ctitle{display:flex!important;flex-direction:row!important;gap:10px;align-items:baseline} .arm .booklist .lv{font-size:14px;opacity:.85}   /* the Armoury's upgrades list */
+  /* The war room (Phase AB) */
+  .warroom{text-align:left} .wrpics{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+  .wrpic{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid var(--gold2);border-radius:6px;padding:8px 12px;background:rgba(0,0,0,.25);min-width:150px}
+  .wrpic .nm{color:var(--gold);font-size:17px} .wrpic canvas.hpic{width:96px!important;height:80px!important;image-rendering:pixelated} .wrpic .lv{font-size:14px;opacity:.85} .wrpic canvas.fpic{width:128px;height:96px;image-rendering:pixelated}
+  .warroom .wrstart{margin:10px auto 4px;max-width:320px} .wrrow{margin-top:8px} .wrrow h3.side{margin:4px 0} .wrrow .help{margin:4px 0 0}
+  #overlay .warroom .opts.fieldbtns{flex-wrap:wrap}
+  .booklist button.bookentry.off .nm{opacity:.6}
   .hinfo{margin-top:8px;border:1px solid var(--gold2);border-radius:6px;padding:8px 12px;background:rgba(0,0,0,.25);min-height:104px;text-align:left}
   .hinfo-in{display:flex;gap:12px;align-items:flex-start} .hinfo .nm{color:var(--gold);font-size:18px} .hinfo .ds{display:block;font-size:15px;margin-top:4px}
   .hinfo .opts{margin-top:8px;justify-content:flex-start}
@@ -1196,7 +1216,7 @@ addEventListener('gamepadconnected', () => { if (G && G.state === 'play') showHu
 addEventListener('gamepaddisconnected', () => { if (G && G.state === 'play') showHudBtns(true); if (menuOpen()) { padHints(); wcify(overlay); } });
 function cycleSpeed() { cfg.opts.speed = SPEEDS[(SPEEDS.indexOf(cfg.opts.speed) + 1) % SPEEDS.length]; saveCfg(); speedIcon(); if (G && G.log) logEvent(`speed ${cfg.opts.speed}`); if (G && G.state === 'play') banner(`Game speed: ${speedName(cfg.opts.speed)}`); }
 // The version: kept in step with package.json. The deploy script stamps BUILD with the commit and date.
-const VERSION = '0.35.0', BUILD = 'ee5fe49 2026-12-06';
+const VERSION = '0.36.0', BUILD = 'b3d37c0 2026-12-06';
 const ITCH_URL = 'https://captmurdock.itch.io/tides-of-survival';
 const RUN_LEN = 20 * 60;   // Phase G: 20 minutes (was 15)
 // The first minutes are gentler: enemy numbers, health and damage ease up to full strength over seven minutes,
@@ -5179,9 +5199,9 @@ let bindWait = null;   // { a, kind: 'any', from } while Controls waits for a ke
 function showControls(from, focus) {
   bindWait = null; const p = getPad();
   const rows = Object.keys(BIND).map(a => `<button class="opt" data-act="bind" data-a="${a}" data-from="${from}">${BIND[a].label}: ${keyName(keyFor(a))}${p && BIND[a].pad != null ? ', ' + padName(padFor(a, p)) : ''}</button>`).join('');
-  showMenu(`<h2>Controls</h2><p class="help">Choose an action, then press the key${p ? ' or controller button' : ''} you want for it.${p ? ` Controller: ${p.id.replace(/\s*\(.*$/, '').slice(0, 40)}.` : ''} The arrow keys, Escape, Enter${p ? ', the D-pad and Start' : ''} always work as well.</p>
-    <div class="opts set">${rows}<button class="opt" data-act="bindreset" data-from="${from}">Reset to defaults</button><button class="opt" data-act="settings" data-from="${from}" data-back>Back</button></div>`);
-  if (focus) { sel = Object.keys(BIND).indexOf(focus); highlight(); }
+  showMenu(`${optHead(from, 'controls')}<p class="help">Choose an action, then press the key${p ? ' or controller button' : ''} you want for it.${p ? ` Controller: ${p.id.replace(/\s*\(.*$/, '').slice(0, 40)}.` : ''} The arrow keys, Escape, Enter${p ? ', the D-pad and Start' : ''} always work as well.</p>
+    <div class="opts set">${rows}<button class="opt" data-act="bindreset" data-from="${from}">Reset to defaults</button>${optBack(from)}</div>`);
+  const i = focus ? opts().findIndex(b => b.dataset.a === focus) : -1; sel = i >= 0 ? i : Math.max(0, opts().findIndex(b => !b.dataset.tab)); highlight();
 }
 function waitBind(a, from) {
   showMenu(`<h2>${BIND[a].label}</h2><p class="help">Press the key${getPad() && BIND[a].pad != null ? ' or controller button' : ''} for ${BIND[a].label.toLowerCase()}. Escape to cancel.</p><div class="opts"><button class="opt" data-act="bindcancel" data-a="${a}" data-from="${from}" data-back>Cancel</button></div>`);
@@ -5302,7 +5322,7 @@ const MENU_LOCK = 0;   // no wait on level-ups or chests: the press and held-key
 const RUN_MENU = new Set(['pick', 'reroll', 'skip', 'chestok', 'banish']);
 function showMenu(html) {
   overlay.className = ''; overlay.innerHTML = `<div class="panel">${html}</div>`; overlay.style.display = 'flex'; sel = 0; titleArt(false);
-  if (!G && A.menuBg) { overlay.classList.add('parch'); overlay.style.backgroundImage = `url(${A.menuBg})`; if (!overlay.querySelector('.cards, .hsel, .ftiles, .about')) overlay.classList.add('bare'); }
+  if (!G && A.menuBg) { overlay.classList.add('parch'); overlay.style.backgroundImage = `url(${A.menuBg})`; if (!overlay.querySelector('.cards, .hsel, .ftiles, .about, .bookgrid, .warroom')) overlay.classList.add('bare'); }
   padHints(); wcify(overlay); fitPanel(); highlight();
 }
 // Shrink a menu slightly when it would otherwise need scrolling, but never so far that text drops below
@@ -5332,7 +5352,7 @@ function hideMenu() { overlay.style.display = 'none'; overlay.innerHTML = ''; ov
 const opts = () => [...overlay.querySelectorAll('button.opt')];
 // On a phone the hero and battlefield details stick to the foot of the menu; scroll a chosen tile out from under them.
 function unhide(b) { const info = overlay.querySelector('.hinfo'); if (!info || info.contains(b) || getComputedStyle(info).position !== 'sticky') return; const over = b.getBoundingClientRect().bottom - info.getBoundingClientRect().top + 6; if (over > 0) overlay.scrollTop += over; }
-function highlight() { opts().forEach((b, i) => b.classList.toggle('sel', i === sel)); const b = opts()[sel]; if (b) { b.scrollIntoView?.({ block: 'nearest' }); unhide(b); if (b.dataset.act === 'hero') showHeroInfo(b.dataset.id); if (b.dataset.act === 'field') showFieldInfo(b); if (b.dataset.act === 'bookentry') showBookEntry(b); } }
+function highlight() { opts().forEach((b, i) => b.classList.toggle('sel', i === sel)); const b = opts()[sel]; if (b) { b.scrollIntoView?.({ block: 'nearest' }); unhide(b); if (b.dataset.act === 'hero') showHeroInfo(b.dataset.id); if (b.dataset.act === 'field') showFieldInfo(b); if (b._card) showBookEntry(b); } }
 function moveSel(d) { const n = opts().length; if (!n) return; sel = (sel + d + n) % n; highlight(); }
 // A controller's D-pad moves to the nearest button that way, as the menu is laid out (hero and battlefield tiles,
 // the Book of War's tabs and list), rather than stepping through every button in order (Jon, Pocket Taco, Phase X).
@@ -5351,8 +5371,10 @@ function moveDir(dx, dy) {
   if (best >= 0) { sel = best; highlight(); } else moveSel(dx + dy > 0 ? 1 : -1);
 }
 // The Book of War's tabs on the shoulder buttons.
+// A row of tabs (the Book of War, the Armoury, Options): the current one outlined; L and R step through them.
+function tabRow(act, tabs, cur, attrs = '') { return `<div class="opts buyrow booktabs">${tabs.map(([k, l]) => `<button class="opt${k === cur ? ' cur' : ''}" data-act="${act}" data-tab="${k}"${attrs}>${l}</button>`).join('')}</div>`; }
 function shoulderTab(d) {
-  const tabs = [...overlay.querySelectorAll('[data-act=book][data-tab]')]; if (!tabs.length) return false;
+  const tabs = [...overlay.querySelectorAll('.booktabs [data-tab]')]; if (!tabs.length) return false;
   const i = Math.max(0, tabs.findIndex(t => t.classList.contains('cur'))); tabs[(i + d + tabs.length) % tabs.length].click(); return true;
 }
 // What the controller's buttons do on this menu, in a line at its foot (only while a controller is connected).
@@ -5397,8 +5419,11 @@ overlay.addEventListener('click', e => {
   else if (act === 'play') { if (!heroOpen(b.dataset.id)) return; heroVoice('yes', 1, b.dataset.id); showLevels(b.dataset.id); }
   else if (act === 'field') {
     const i = opts().indexOf(b); if (i !== sel || !b.classList.contains('sel')) { sel = i; highlight(); return; }   // first tap: details
-    const li = LEVELS.findIndex(L => L.id === b.dataset.level); if (heroOpen(b.dataset.id) && levelOpen(li)) newRun(b.dataset.id, b.dataset.level);
+    const li = LEVELS.findIndex(L => L.id === b.dataset.level); if (heroOpen(b.dataset.id) && levelOpen(li)) showWarRoom(b.dataset.id, b.dataset.level);
   }
+  else if (act === 'warroom') { if (heroOpen(b.dataset.id) && levelOpen(LEVELS.findIndex(L => L.id === b.dataset.level))) showWarRoom(b.dataset.id, b.dataset.level); }
+  else if (act === 'fields') { showLevels(b.dataset.id); const i = opts().findIndex(o => o.dataset.act === 'field' && o.dataset.level === b.dataset.level); if (i >= 0) { sel = i; highlight(); } }
+  else if (act === 'wrsupply') { const k = b.dataset.k, c = SUPPLIES[k].cost; if (meta.gold >= c) { meta.gold -= c; spend(c); (meta.supplies ||= {})[k] = (meta.supplies[k] || 0) + 1; saveMeta(); sfx('s_buy', 0); } showWarRoom(b.dataset.id, b.dataset.level, k); }
   else if (act === 'buyhero') { if (buyHero(b.dataset.id)) { const sec = revealSecret(); if (!sec) heroVoice('yes', 1, b.dataset.id); showChoose(sec ? 'peasant' : b.dataset.id); if (sec) toast('Someone has been watching from the woodpile. The Peasant and the Peon have joined you!'); } }
   else if (act === 'start') { if (heroOpen(b.dataset.id) && levelOpen(LEVELS.findIndex(L => L.id === b.dataset.level))) newRun(b.dataset.id, b.dataset.level); }
   else if (act === 'quick') { const l = meta.last; if (heroOpen(l.hero) && levelOpen(LEVELS.findIndex(L => L.id === l.level))) newRun(l.hero, l.level); }
@@ -5413,7 +5438,8 @@ overlay.addEventListener('click', e => {
   else if (act === 'inboxoff') { store.del(INBOX_KEY); showInbox('Off.'); }
   else if (act === 'copylogs') copyNewLogs(b);
   else if (act === 'runlog') showRunLog(b.dataset.at ? +b.dataset.at : null);
-  else if (act === 'endscreen') { if (G && G.endHtml) { showMenu(G.endHtml); overlay.querySelector('.panel')?.classList.add('wide', 'scrolls'); fitPanel(); } else showTitle(); }
+  else if (act === 'unlocknext') showUnlock(+b.dataset.i);
+  else if (act === 'endscreen') { if (G && G.endHtml) showEnd(); else showTitle(); }
   else if (act === 'exportsave') showSaveCode('export');
   else if (act === 'importsave') showSaveCode('import');
   else if (act === 'loadcode') loadSaveCode();
@@ -5422,14 +5448,14 @@ overlay.addEventListener('click', e => {
   else if (act === 'askend') { const q = b.dataset.end === 'quit';
     showMenu(`<h2>Abandon this run?</h2><p class="sub">Your gold so far is kept.</p><div class="opts row"><button class="opt" data-act="keep" data-back>Keep playing</button><button class="opt" data-act="${q ? 'quit' : 'retry'}">${q ? 'Quit' : 'Restart'}</button></div>`); }
   else if (act === 'keep') pauseRun(true);
-  else if (act === 'curse') { meta.curse = ((meta.curse || 0) + 1) % (CURSE.max + 1); saveMeta(); const box = overlay.querySelector('#fieldInfo'); if (box) { delete box.dataset.level; showFieldInfo(b); const nb = overlay.querySelector('[data-act=curse]'); const i = opts().indexOf(nb); if (i >= 0) { sel = i; highlight(); } } }
-  else if (act === 'challenge') { const ks = ['', ...Object.keys(CHALLENGES)]; meta.challenge = ks[(ks.indexOf(meta.challenge || '') + 1) % ks.length]; saveMeta(); const box = overlay.querySelector('#fieldInfo'); if (box) { delete box.dataset.level; showFieldInfo(b); const nb = overlay.querySelector('[data-act=challenge]'); const i = opts().indexOf(nb); if (i >= 0) { sel = i; highlight(); } } }
+  else if (act === 'curse') { meta.curse = ((meta.curse || 0) + 1) % (CURSE.max + 1); saveMeta(); showWarRoom(b.dataset.id, b.dataset.level, 'curse'); }
+  else if (act === 'challenge') { const ks = ['', ...Object.keys(CHALLENGES)]; meta.challenge = ks[(ks.indexOf(meta.challenge || '') + 1) % ks.length]; saveMeta(); showWarRoom(b.dataset.id, b.dataset.level, 'challenge'); }
   else if (act === 'lab') openLab();
   else if (act === 'import') showImport();
   else if (act === 'impdir') { impBusy(); $('#labPick').click(); }
   else if (act === 'impagain') { impBusy(); $('#labReimport').click(); }
   else if (act === 'impfiles') { impBusy(); $('#labInput').click(); }
-  else if (act === 'settings') showSettings(b.dataset.from);
+  else if (act === 'settings') showSettings(b.dataset.from, null, b.dataset.tab);
   else if (act === 'about') showAbout();
   else if (act === 'opt') { changeOpt(b.dataset.k); if (b.dataset.k === 'taco' && cfg.opts.taco === 'taco' && tacoOn()) showTacoFit(b.dataset.from); else showSettings(b.dataset.from, b.dataset.k); }
   else if (act === 'tacofit') showTacoFit(b.dataset.from);
@@ -5442,14 +5468,16 @@ overlay.addEventListener('click', e => {
   else if (act === 'shop') showShop();
   else if (act === 'book') showBook(b.dataset.tab);
   else if (act === 'bookentry') { const i = opts().indexOf(b); if (i >= 0) { sel = i; highlight(); } }
-  else if (act === 'resettips') { meta.tips = {}; saveMeta(); cfg.opts.tips = true; saveCfg(); showSettings(b.dataset.from || 'title'); toast('Tips will show again.'); }
+  else if (act === 'resettips') { meta.tips = {}; saveMeta(); cfg.opts.tips = true; saveCfg(); showSettings(b.dataset.from || 'title', 'resettips', 'advanced'); toast('Tips will show again.'); }
   else if (act === 'reset') {
     // Twice to be sure: the first press arms it for a few seconds.
     if (!resetArmed) { resetArmed = true; b.textContent = 'Press again to erase all progress'; b.classList.add('armed'); setTimeout(() => { resetArmed = false; if (b.isConnected) { b.textContent = 'Reset progress'; b.classList.remove('armed'); } }, 4000); return; }
     resetArmed = false; resetProgress(); showTitle(); toast('Progress reset. Your game files and settings are kept.');
   }
-  else if (act === 'buy') { buyUp(b.dataset.id); showShop(b.dataset.id); }
-  else if (act === 'quarter') { if (mu.kind && String(mu.kind).startsWith('song:')) playMusic('menu'); showQuarter(); }
+  else if (act === 'buy') { const i = opts().indexOf(b); if (i !== sel || !b.classList.contains('sel')) { sel = i; highlight(); return; }   // first tap: details, as hero select
+    buyUp(b.dataset.id); showShop(b.dataset.id); }
+  else if (act === 'armoury') { if (mu.kind && String(mu.kind).startsWith('song:') && b.dataset.tab !== 'music') playMusic('menu'); ({ upgrades: showShop, supplies: showSupplies, wardrobe: showWardrobe, music: showMusicRoom, prestige: showPrestige })[b.dataset.tab](); }
+  else if (act === 'quarter') { if (mu.kind && String(mu.kind).startsWith('song:')) playMusic('menu'); showSupplies(); }   // the Quartermaster screen is gone: its parts are Armoury tabs
   else if (act === 'supplies') showSupplies();
   else if (act === 'supply') { const k = b.dataset.k, c = SUPPLIES[k].cost; if (meta.gold >= c) { meta.gold -= c; spend(c); (meta.supplies ||= {})[k] = (meta.supplies[k] || 0) + 1; saveMeta(); sfx('s_buy', 0); } showSupplies(k); }
   else if (act === 'wardrobe') showWardrobe();
@@ -5525,11 +5553,11 @@ function showTitle() {
   showHudBtns(false); playMusic('menu');
   const l = meta.last, lv = l && LEVELS.find(x => x.id === l.level);
   if (A.menuBg && A.btn) {
-    const sr = savedRun(), quick = sr ? `<button class="opt cont" data-act="continue" title="${savedAgo(sr.at)}">Continue: ${HEROES[sr.hero].name.split(' ')[0]} ${fmtTime(sr.t)}</button>`
-      : l && HEROES[l.hero] && heroOpen(l.hero) && lv && levelOpen(LEVELS.indexOf(lv)) ? `<button class="opt" data-act="quick">Quick Start: ${HEROES[l.hero].name.split(' ')[0]}</button>` : '';
+    // Continue (with a saved run) and four buttons (Jon, 6 December 2026): About and Run history live in Options, Advanced.
+    const sr = savedRun(), quick = sr ? `<button class="opt cont" data-act="continue" title="${savedAgo(sr.at)}">Continue: ${HEROES[sr.hero].name.split(' ')[0]} ${fmtTime(sr.t)}</button>` : '';
     overlay.innerHTML = `<div class="wcstage"><img class="bg" src="${A.menuBg}" alt="">
-      <div class="wcbtns"><button class="opt" data-act="choose">Start a Run</button>${quick}<button class="opt" data-act="shop">Armoury (${meta.gold} gold)</button>
-      <button class="opt" data-act="book">Book of War</button><button class="opt" data-act="settings" data-from="title">Settings</button><button class="opt" data-act="about">About</button></div>
+      <div class="wcbtns">${quick}<button class="opt" data-act="choose">Play</button><button class="opt" data-act="shop">Armoury (${meta.gold} gold)</button>
+      <button class="opt" data-act="book">Book of War</button><button class="opt" data-act="settings" data-from="title">Options</button></div>
       ${voiceNote()}
       <div class="ver" data-wcsmall="TIDES OF SURVIVAL"></div><div class="vernum">v${VERSION}</div></div>`;
     overlay.className = 'wcmenu'; overlay.style.display = 'flex'; overlay.style.backgroundImage = '';
@@ -5541,12 +5569,11 @@ function showTitle() {
     fitStage(); highlight(); return;
   }
   const b = '';
-  const sr = savedRun(), quick = (sr ? `<button class="opt" data-act="continue">Continue: ${HEROES[sr.hero].name.split(' ')[0]}, ${fmtTime(sr.t)}${sr.at ? ` (${savedAgo(sr.at)})` : ''}</button>` : '')
-    + (l && HEROES[l.hero] && heroOpen(l.hero) && lv && levelOpen(LEVELS.indexOf(lv)) ? `<button class="opt" data-act="quick">Quick start: ${HEROES[l.hero].name.split(' ')[0]}, ${lv.name}</button>` : '');
+  const sr = savedRun(), quick = sr ? `<button class="opt" data-act="continue">Continue: ${HEROES[sr.hero].name.split(' ')[0]}, ${fmtTime(sr.t)}${sr.at ? ` (${savedAgo(sr.at)})` : ''}</button>` : '';
   showMenu(`<h1>Tides of Survival</h1><p class="sub">A Warcraft II survivors-like fan game</p>
     <div class="status">${assetSummary()}</div>
-    <div class="opts"><button class="opt" data-act="choose">Start a run</button>${quick}<button class="opt" data-act="shop">Armoury (${meta.gold} gold)</button>
-      <button class="opt" data-act="book">Book of War</button><button class="opt" data-act="settings" data-from="title">Settings</button><button class="opt" data-act="about">About</button></div>
+    <div class="opts">${quick}<button class="opt" data-act="choose">Play</button><button class="opt" data-act="shop">Armoury (${meta.gold} gold)</button>
+      <button class="opt" data-act="book">Book of War</button><button class="opt" data-act="settings" data-from="title">Options</button></div>
     <p class="help long">Move with WASD, arrow keys, a gamepad stick, or by dragging on the screen. Your weapons attack by themselves. F, Tab or the Y button changes game speed.</p>${b}
     <p class="fine">Unofficial fan project, not affiliated with or endorsed by Blizzard Entertainment. Graphics, music and sounds are read from your own copy of Warcraft II and never leave your device. Nothing from the game is included in this page.</p>`);
   titleArt(true);
@@ -5586,8 +5613,29 @@ function fieldDetails(L, i, heroId) {
   const why = open ? L.blurb : `Play ${FIELD_RUNS} runs in ${LEVELS[i - 1].name} (${Math.min(FIELD_RUNS, fieldRuns(LEVELS[i - 1].id))} so far) and survive ${fmtTime(UNLOCK_T)} there to unlock (best ${fmtTime(P_().lv[LEVELS[i - 1].id] || 0)}).`;
   return `<div class="hinfo-in"><div><span class="nm">${L.name}</span>
     <span class="ds">${why}</span>${L.test ? '<span class="ds">A prototype, open to try while it is being built. It may change a lot.</span>' : ''}${open ? `<span class="ds">Your best here: ${best ? fmtTime(best) : 'not played yet'}.</span>` : ''}
-    ${open && curseOpen() ? `<span class="ds">${(mstat().curseWon[L.id] ?? -1) >= 1 ? `Won here at curse ${mstat().curseWon[L.id]}.` : mstat().winsOn[L.id] ? 'Won here without a curse.' : 'Not won here yet.'} ${curseLine()} ${challengeLine()}</span>` : ''}
-    ${open ? `<div class="opts fieldbtns"><button class="opt primary" data-act="start" data-id="${heroId}" data-level="${L.id}">Fight here</button>${curseOpen() ? `<button class="opt" data-act="curse" data-id="${heroId}" data-level="${L.id}">Curse: ${meta.curse ? meta.curse : 'none'}</button><button class="opt" data-act="challenge" data-id="${heroId}" data-level="${L.id}">Challenge: ${CHALLENGES[meta.challenge] ? CHALLENGES[meta.challenge].name : 'none'}</button>` : ''}</div>` : ''}</div></div>`;
+    ${open && curseOpen() ? `<span class="ds">${(mstat().curseWon[L.id] ?? -1) >= 1 ? `Won here at curse ${mstat().curseWon[L.id]}.` : mstat().winsOn[L.id] ? 'Won here without a curse.' : 'Not won here yet.'}</span>` : ''}
+    ${open ? `<div class="opts fieldbtns"><button class="opt primary" data-act="warroom" data-id="${heroId}" data-level="${L.id}">Fight here</button></div>` : ''}</div></div>`;
+}
+// The war room (Phase AB): after the battlefield, one screen with the hero, the battlefield, the curse and a challenge
+// (after a first win), supplies for this run, and one Start button, chosen first, so A, A, A still starts a run quickly.
+function showWarRoom(heroId, levelId, focus) {
+  const L = LEVELS.find(x => x.id === levelId), H_ = HEROES[heroId], s = meta.supplies || {}, c = CHALLENGES[meta.challenge];
+  const ready = Object.keys(SUPPLIES).filter(k => s[k]).map(k => `${SUPPLIES[k].name.toLowerCase()} ${s[k] > 1 ? '×' + s[k] : ''}`.trim());
+  const at = `data-id="${heroId}" data-level="${levelId}"`;
+  showMenu(`<h2>The war room</h2><div id="warroom" class="warroom">
+    <div class="wrpics"><div class="wrpic"><canvas class="hpic" data-hero="${heroId}" width="46" height="38"></canvas><span class="nm">${H_.name}</span><span class="lv">${H_.side}</span></div>
+      <div class="wrpic"><canvas class="fpic" width="128" height="96" data-level="${levelId}"></canvas><span class="nm">${L.name}</span><span class="lv">Best ${P_().lv[L.id] ? fmtTime(P_().lv[L.id]) : 'none yet'}</span></div></div>
+    <div class="opts wrstart"><button class="opt primary" data-act="start" ${at}>Start</button></div>
+    ${curseOpen() ? `<div class="wrrow"><div class="opts fieldbtns"><button class="opt" data-act="curse" ${at}>Curse: ${meta.curse ? meta.curse : 'none'}</button><button class="opt" data-act="challenge" ${at}>Challenge: ${c ? c.name : 'none'}</button></div>
+      <p class="help">${curseLine()}${c ? ' ' + challengeLine() : ''}</p></div>` : ''}
+    <div class="wrrow"><h3 class="side">Supplies for this run</h3><div class="opts fieldbtns">${Object.keys(SUPPLIES).map(k => `<button class="opt" data-act="wrsupply" data-k="${k}" ${at} ${meta.gold < SUPPLIES[k].cost ? 'disabled' : ''}>${SUPPLIES[k].name}: ${SUPPLIES[k].cost}</button>`).join('')}</div>
+      <p class="help">${ready.length ? `Ready: ${ready.join(', ')}.` : 'None bought.'} You have <b class="chestgold">${meta.gold} gold</b>.</p></div></div>
+    <div class="opts" style="margin-top:10px"><button class="opt" data-act="fields" data-id="${heroId}" data-level="${levelId}" data-back>Back</button></div>`);
+  overlay.querySelector('.panel').classList.add('wide');
+  const fc = overlay.querySelector('canvas.fpic'), pv = fieldPreview(L, foeSideOf(heroId));
+  if (pv) { const draw = () => fc.getContext('2d').drawImage(pv, 0, 0); if (pv.complete === false) pv.addEventListener('load', draw, { once: true }); else draw(); } else fc.remove();
+  drawHeroPics(); wcify(overlay);
+  const i = focus ? opts().findIndex(b => b.dataset.act === focus || b.dataset.k === focus) : -1; sel = i >= 0 ? i : opts().findIndex(b => b.dataset.act === 'start'); highlight(); fitPanel();
 }
 // The curse, chosen on the battlefield screen once you've won (each press steps it up, back to none after the last).
 function challengeLine() { const c = CHALLENGES[meta.challenge]; return c ? `Challenge: ${c.name}. ${c.desc} Entry ${c.fee} gold${meta.gold < c.fee ? ' (you have ' + meta.gold + ': not enough, so it won\'t apply)' : ''}; 50% more gold, and an achievement for a win.` : ''; }
@@ -5612,22 +5660,24 @@ function showLevels(heroId) {
   const start = lastI >= 0 && levelOpen(lastI) ? lastI : Math.min(meta.unlocked, LEVELS.length - 1);
   sel = Math.max(0, opts().findIndex(o => o.dataset.act === 'field' && o.dataset.level === LEVELS[start].id)); highlight(); fitPanel();
 }
+// Options, in tabs (Phase AB): Display, Sound, Controls, Phone layout (phones, or Pocket Taco on), Advanced (not from the pause screen).
+const OPT_TABS = [['display', 'Display'], ['sound', 'Sound'], ['controls', 'Controls'], ['phone', 'Phone layout'], ['advanced', 'Advanced']];
 const OPT_DEFS = {
-  speed: { label: 'Game speed', vals: SPEEDS, fmt: speedName },
-  music: { label: 'Music volume', vals: [0, 0.2, 0.4, 0.6, 0.8, 1], fmt: v => Math.round(v * 100) + '%' },
-  sfx: { label: 'Sound volume', vals: [0, 0.2, 0.4, 0.6, 0.8, 1], fmt: v => Math.round(v * 100) + '%' },
-  voice: { label: 'Voice volume', vals: [0, 0.2, 0.4, 0.6, 0.8, 1], fmt: v => Math.round(v * 100) + '%' },
-  nums: { label: 'Damage numbers', vals: [true, false], fmt: v => v ? 'On' : 'Off' },
-  quickChest: { label: 'Chest animation', vals: [false, true], fmt: v => v ? 'Quick' : 'Full' },
-  ui: { label: 'Interface size', vals: [0.8, 1, 1.25], fmt: v => v < 1 ? 'Small' : v > 1 ? 'Large' : 'Normal' },
-  minimap: { label: 'Minimap', vals: [true, false], fmt: v => v ? 'On' : 'Off' },
-  fps: { label: 'Show FPS', vals: [false, true], fmt: v => v ? 'On' : 'Off' },
-  fx: { label: 'Effects', vals: ['full', 'reduced'], fmt: v => v === 'full' ? 'Full' : 'Reduced (no glows or light beams)' },
-  tips: { label: 'Tips', vals: [true, false], fmt: v => v ? 'On' : 'Off' },
-  colours: { label: 'Colours', vals: ['std', 'cb'], fmt: v => v === 'cb' ? 'Colour-blind friendly (blue health, orange foes)' : 'Standard' },
-  sprites: { label: 'Art', vals: ['updated', 'classic'], fmt: v => v === 'classic' ? 'Classic' : 'Updated' },   // units, heroes and battlefields
-  taco: { label: 'Phone layout', vals: ['normal', 'taco'], fmt: v => v === 'taco' ? 'Pocket Taco (controller clipped on)' : 'Normal', show: () => isPhone() || cfg.opts.taco === 'taco' },
-  musicSrc: { label: 'Music', vals: ['cd', 'midi'], fmt: v => v === 'midi' ? 'MIDI' : 'CD tracks', show: () => mu.names.size > 0 },   // only once there are CD tracks to choose
+  speed: { tab: 'display', label: 'Game speed', vals: SPEEDS, fmt: speedName },
+  music: { tab: 'sound', label: 'Music volume', vals: [0, 0.2, 0.4, 0.6, 0.8, 1], fmt: v => Math.round(v * 100) + '%' },
+  sfx: { tab: 'sound', label: 'Sound volume', vals: [0, 0.2, 0.4, 0.6, 0.8, 1], fmt: v => Math.round(v * 100) + '%' },
+  voice: { tab: 'sound', label: 'Voice volume', vals: [0, 0.2, 0.4, 0.6, 0.8, 1], fmt: v => Math.round(v * 100) + '%' },
+  nums: { tab: 'display', label: 'Damage numbers', vals: [true, false], fmt: v => v ? 'On' : 'Off' },
+  quickChest: { tab: 'display', label: 'Chest animation', vals: [false, true], fmt: v => v ? 'Quick' : 'Full' },
+  ui: { tab: 'display', label: 'Interface size', vals: [0.8, 1, 1.25], fmt: v => v < 1 ? 'Small' : v > 1 ? 'Large' : 'Normal' },
+  minimap: { tab: 'display', label: 'Minimap', vals: [true, false], fmt: v => v ? 'On' : 'Off' },
+  fps: { tab: 'display', label: 'Show FPS', vals: [false, true], fmt: v => v ? 'On' : 'Off' },
+  fx: { tab: 'display', label: 'Effects', vals: ['full', 'reduced'], fmt: v => v === 'full' ? 'Full' : 'Reduced (no glows or light beams)' },
+  tips: { tab: 'display', label: 'Tips', vals: [true, false], fmt: v => v ? 'On' : 'Off' },
+  colours: { tab: 'display', label: 'Colours', vals: ['std', 'cb'], fmt: v => v === 'cb' ? 'Colour-blind friendly (blue health, orange foes)' : 'Standard' },
+  sprites: { tab: 'display', label: 'Art', vals: ['updated', 'classic'], fmt: v => v === 'classic' ? 'Classic' : 'Updated' },   // units, heroes and battlefields
+  taco: { tab: 'phone', label: 'Phone layout', vals: ['normal', 'taco'], fmt: v => v === 'taco' ? 'Pocket Taco (controller clipped on)' : 'Normal', show: () => isPhone() || cfg.opts.taco === 'taco' },
+  musicSrc: { tab: 'sound', label: 'Music', vals: ['cd', 'midi'], fmt: v => v === 'midi' ? 'MIDI' : 'CD tracks', show: () => mu.names.size > 0 },   // only once there are CD tracks to choose
 };
 function changeOpt(k) {
   const d = OPT_DEFS[k], i = d.vals.indexOf(cfg.opts[k]);
@@ -5741,7 +5791,7 @@ function showBook(tab = 'weapons') {
 }
 // The Book of War as a wiki: entries listed on the left, the chosen one in full on the right (as hero select works).
 // Built from the cards each tab makes, so the content stays in one place.
-function bookWiki() {
+function bookWiki(act = 'bookentry', keepSub = false) {
   const grid = overlay.querySelector('.bookgrid'); if (!grid) return;
   const wiki = document.createElement('div'); wiki.className = 'bookwiki scrollbox';
   const list = document.createElement('div'); list.className = 'booklist';
@@ -5751,8 +5801,8 @@ function bookWiki() {
   for (const el of [...grid.children]) {
     if (el.classList.contains('bookhead')) { const h = document.createElement('div'); h.className = 'booklisthead'; h.textContent = el.textContent; list.appendChild(h); continue; }
     if (!el.classList.contains('bookcard')) continue;
-    const b = document.createElement('button'); b.className = 'opt bookentry'; b.dataset.act = 'bookentry'; b.dataset.i = i++;
-    const head = el.querySelector('.chead').cloneNode(true); head.querySelectorAll('.lv').forEach(x => x.remove()); b.appendChild(head);
+    const b = document.createElement('button'); b.className = 'opt bookentry'; b.dataset.act = act; b.dataset.i = i++; if (el.dataset.id) b.dataset.id = el.dataset.id; if (el.dataset.off) b.classList.add('off');
+    const head = el.querySelector('.chead').cloneNode(true); if (!keepSub) head.querySelectorAll('.lv').forEach(x => x.remove()); b.appendChild(head);
     b._card = el; list.appendChild(b);
   }
   if (!i) return;
@@ -5788,16 +5838,25 @@ function showAbout() {
     <p>Spend gold in the Armoury between runs. Reach goals to unlock heroes and battlefields.</p>
     <p class="thanks">Thanks to Incos, and to Danny (dannyldd) and the Unification team, for their sprite and tile work.</p>
     <p><a href="${ITCH_URL}" target="_blank" rel="noopener">captmurdock.itch.io/tides-of-survival</a> · v${VERSION} (${built})</p></div>
-    <div class="opts"><button class="opt" data-act="title" data-back>Back</button></div>`);
+    <div class="opts"><button class="opt" data-act="settings" data-from="title" data-tab="advanced" data-back>Back</button></div>`);
   overlay.querySelector('.panel').classList.add('scrolls'); fitPanel();
 }
-function showSettings(from, focus) {
-  const keys = Object.keys(OPT_DEFS).filter(k => !OPT_DEFS[k].show || OPT_DEFS[k].show());
+let optTab = 'display';
+const optTabs = from => OPT_TABS.filter(([k]) => (k !== 'phone' || OPT_DEFS.taco.show()) && (k !== 'advanced' || from !== 'pause'));
+function optHead(from, tab) { return `<h2>Options</h2>${tabRow('settings', optTabs(from), tab, ` data-from="${from}"`)}`; }
+function optBack(from) { return `<button class="opt" data-act="${from === 'pause' ? 'pause' : 'title'}" data-back>Back</button>`; }
+// Options (was Settings): a tab of choices; the tab is kept while you move between screens. focus is an option or an act to highlight.
+function showSettings(from = 'title', focus, tab) {
+  if (focus && OPT_DEFS[focus]) tab = OPT_DEFS[focus].tab;
+  const tabs = optTabs(from).map(([k]) => k); tab = tabs.includes(tab) ? tab : tabs.includes(optTab) ? optTab : 'display'; optTab = tab;
+  if (tab === 'controls') return showControls(from);
+  const keys = Object.keys(OPT_DEFS).filter(k => OPT_DEFS[k].tab === tab && (!OPT_DEFS[k].show || OPT_DEFS[k].show()));
   const rows = keys.map(k => `<button class="opt" data-act="opt" data-k="${k}" data-from="${from}">${OPT_DEFS[k].label}: ${OPT_DEFS[k].fmt(cfg.opts[k])}</button>`).join('');
-  const xfer = from === 'pause' ? '' : `<button class="opt" data-act="history">Run history</button><button class="opt" data-act="exportsave">Copy save code</button><button class="opt" data-act="importsave">Load save code</button><button class="opt" data-act="import">Game files (music)</button><button class="opt" data-act="lab">Asset Lab (advanced)</button><button class="opt" data-act="resettips">Show tips again</button><button class="opt danger" data-act="reset">Reset progress</button>`;
-  const fit = `<button class="opt" data-act="controls" data-from="${from}">Controls</button>` + (cfg.opts.taco === 'taco' ? `<button class="opt" data-act="tacofit" data-from="${from}">Fit the controller</button>` : '');
-  showMenu(`<h2>Settings</h2><div class="opts set">${rows}${fit}${xfer}<button class="opt" data-act="${from === 'pause' ? 'pause' : 'title'}" data-back>Back</button></div>`);
-  if (focus) { sel = keys.indexOf(focus); highlight(); }
+  const more = tab === 'phone' ? (cfg.opts.taco === 'taco' ? `<button class="opt" data-act="tacofit" data-from="${from}">Fit the controller</button>` : '')
+    : tab === 'advanced' ? `<button class="opt" data-act="about">About</button><button class="opt" data-act="history">Run history</button><button class="opt" data-act="exportsave">Copy save code</button><button class="opt" data-act="importsave">Load save code</button><button class="opt" data-act="import">Game files (music)</button><button class="opt" data-act="lab">Asset Lab</button><button class="opt" data-act="resettips" data-from="${from}">Show tips again</button><button class="opt danger" data-act="reset">Reset progress</button>` : '';
+  showMenu(`${optHead(from, tab)}<div class="opts set">${rows}${more}${optBack(from)}</div>`);
+  const i = focus ? opts().findIndex(b => b.dataset.k === focus || (!b.dataset.k && b.dataset.act === focus)) : -1;
+  sel = i >= 0 ? i : Math.max(0, opts().findIndex(b => !b.dataset.tab)); highlight();   // the first choice, not the tabs (L and R change tabs)
 }
 /* ---------- save codes: move your progress to another browser or device ---------- */
 // The code holds gold, upgrades, unlocked battlefields, best time, settings and any unfinished run.
@@ -5869,19 +5928,18 @@ function showHistory() {
 // Gold spent on anything (the tally on the Armoury and the spending achievements). Refunds don't take it back.
 function spend(c) { meta.used = (meta.used || 0) + c; }
 // More to spend gold on, off the Armoury: supplies, the Wardrobe, the music room and prestige.
-function showQuarter(focus) {
-  showMenu(`<h2>Quartermaster</h2><p class="sub">You have <b class="chestgold">${meta.gold} gold</b>.</p><div class="opts set">
-    <button class="opt" data-act="supplies">Supplies for your next run</button><button class="opt" data-act="wardrobe">Wardrobe: looks for your heroes</button>
-    <button class="opt" data-act="music">${meta.music ? 'Music room' : 'Music room: 1500 gold'}</button>${armouryFull() ? '<button class="opt" data-act="prestige">Prestige</button>' : ''}
-    <button class="opt" data-act="shop" data-back>Back</button></div>`);
-  if (focus) { const i = opts().findIndex(b => b.dataset.act === focus); if (i >= 0) { sel = i; highlight(); } }
-}
+// The Armoury in tabs (Phase AB): upgrades, and everything else gold buys (the Quartermaster screen's parts).
+const armTabs = () => [['upgrades', 'Upgrades'], ['supplies', 'Supplies'], ['wardrobe', 'Wardrobe'], ['music', 'Music'], ...(armouryFull() || meta.prestige ? [['prestige', 'Prestige']] : [])];
+function armHead(tab, sub) { return `<h2>Armoury</h2>${tabRow('armoury', armTabs(), tab)}<p class="sub">${sub ? sub + ' ' : ''}You have <b class="chestgold">${meta.gold} gold</b>.</p>`; }
+const armBack = '<button class="opt" data-act="title" data-back>Back</button>';
+function armFocus(i) { sel = i >= 0 ? i : Math.max(0, opts().findIndex(b => !b.dataset.tab)); highlight(); }
+function showQuarter() { showSupplies(); }
 function showSupplies(focus) {
   const s = meta.supplies || {}, ks = Object.keys(SUPPLIES);
-  showMenu(`<h2>Supplies</h2><p class="sub">Bought now, used up by your next run. You have <b class="chestgold">${meta.gold} gold</b>.</p>
+  showMenu(`${armHead('supplies', 'Bought now, used up by your next run (you can also buy them before a run, in the war room).')}
     <div class="opts set">${ks.map(k => `<button class="opt" data-act="supply" data-k="${k}" ${meta.gold < SUPPLIES[k].cost ? 'disabled' : ''}>${SUPPLIES[k].name}: ${SUPPLIES[k].cost} gold (${s[k] || 0} ready)</button>`).join('')}
-    <button class="opt" data-act="quarter" data-back>Back</button></div>`);
-  if (focus) { sel = ks.indexOf(focus); highlight(); }
+    ${armBack}</div>`);
+  armFocus(focus ? opts().findIndex(b => b.dataset.k === focus) : -1);
 }
 // 1. Cosmetics: other looks for some heroes, from the Unification mod, bought once and worn when you like.
 const LOOKS = {
@@ -5896,9 +5954,9 @@ function showWardrobe(focus) {
   const rows = Object.entries(LOOKS).filter(([id]) => heroShown(id)).flatMap(([id, ls]) => ls.map(([k, name, , cost]) => {
     const own = (meta.looks || []).includes(id + ':' + k), on = (meta.wear || {})[id] === k;
     return `<button class="opt" data-act="look" data-id="${id}" data-k="${k}" ${!own && meta.gold < cost ? 'disabled' : ''}>${HEROES[id].name.split(' ')[0]}: ${name}${on ? ' (worn)' : own ? ' (owned)' : ', ' + cost + ' gold'}</button>`; })).join('');
-  showMenu(`<h2>Wardrobe</h2><p class="sub">Other looks for your heroes. Buy one once, then wear it or take it off whenever you like. ${cfg.opts.sprites === 'classic' ? 'Art is set to Classic, so looks don\'t show until it\'s Updated again.' : ''} You have <b class="chestgold">${meta.gold} gold</b>.</p>
-    <div class="opts set">${rows}<button class="opt" data-act="quarter" data-back>Back</button></div>`);
-  if (focus) { const i = opts().findIndex(b => b.dataset.id + ':' + b.dataset.k === focus); if (i >= 0) { sel = i; highlight(); } }
+  showMenu(`${armHead('wardrobe', `Other looks for your heroes. Buy one once, then wear it or take it off whenever you like.${cfg.opts.sprites === 'classic' ? ' Art is set to Classic, so looks don\'t show until it\'s Updated again.' : ''}`)}
+    <div class="opts set">${rows}${armBack}</div>`);
+  armFocus(focus ? opts().findIndex(b => b.dataset.id + ':' + b.dataset.k === focus) : -1);
 }
 // 6. The music room: every song, chosen and played (bought once).
 const SONGS = [['HUMAN1', 'Human I'], ['HUMAN2', 'Human II'], ['HUMAN3', 'Human III'], ['HUMAN4', 'Human IV'], ['HUMAN5', 'Human V'], ['HUMAN6', 'Human VI'],
@@ -5907,13 +5965,17 @@ const SONGS = [['HUMAN1', 'Human I'], ['HUMAN2', 'Human II'], ['HUMAN3', 'Human 
 function showMusicRoom(playing) {
   const src = musicSource(), has = id => src === 'cd' ? mu.names.has(id) : midiHas(id);
   const rows = SONGS.filter(([id]) => has(id)).map(([id, n]) => `<button class="opt" data-act="song" data-id="${id}">${n}${playing === id ? ' (playing)' : ''}</button>`).join('');
-  showMenu(`<h2>Music room</h2><p class="sub">${rows ? 'Choose a song.' : 'No music yet: it arrives with the game files.'}</p><div class="opts set">${rows}<button class="opt" data-act="quarter" data-back>Back</button></div>`);
+  if (!meta.music) { showMenu(`${armHead('music', 'Every song, chosen and played whenever you like. Bought once.')}<div class="opts set"><button class="opt" data-act="music" ${meta.gold < 1500 ? 'disabled' : ''}>Open the music room: 1500 gold</button>${armBack}</div>`); return armFocus(-1); }
+  showMenu(`${armHead('music', rows ? 'Choose a song.' : 'No music yet: it arrives with the game files.')}<div class="opts set">${rows}${armBack}</div>`);
+  armFocus(playing ? opts().findIndex(b => b.dataset.id === playing) : -1);
 }
 // 3. Prestige: start the Armoury again for a rank that pays more gold for good. Upgrades bought are not refunded.
 function showPrestige(sure) {
   const n = (meta.prestige || 0) + 1, pct = Math.round(PRESTIGE.gold * Math.min(PRESTIGE.max, n) * 100);
-  showMenu(`<h2>Prestige</h2><p class="sub">Give up every Armoury upgrade (they are not refunded) for prestige rank ${n}: ${pct}% more gold in every run, for good${n > PRESTIGE.max ? ' (the bonus stops growing after rank ' + PRESTIGE.max + ')' : ''}. Heroes, battlefields, looks and achievements stay.</p>
-    <div class="opts"><button class="opt" data-act="prestigego" data-sure="${sure ? 1 : 0}">${sure ? 'Press again to take rank ' + n : 'Take prestige rank ' + n}</button><button class="opt" data-act="quarter" data-back>Back</button></div>`);
+  if (!armouryFull()) { showMenu(`${armHead('prestige', `Prestige rank ${meta.prestige}: ${Math.round(PRESTIGE.gold * Math.min(PRESTIGE.max, meta.prestige || 0) * 100)}% more gold in every run. Fill the Armoury again to take the next rank.`)}<div class="opts">${armBack}</div>`); return armFocus(-1); }
+  showMenu(`${armHead('prestige')}<p class="sub">Give up every Armoury upgrade (they are not refunded) for prestige rank ${n}: ${pct}% more gold in every run, for good${n > PRESTIGE.max ? ' (the bonus stops growing after rank ' + PRESTIGE.max + ')' : ''}. Heroes, battlefields, looks and achievements stay.</p>
+    <div class="opts"><button class="opt" data-act="prestigego" data-sure="${sure ? 1 : 0}">${sure ? 'Press again to take rank ' + n : 'Take prestige rank ' + n}</button>${armBack}</div>`);
+  armFocus(sure ? 0 : -1);
 }
 function buyUp(id) {
   const c = upCost(id);
@@ -5921,17 +5983,20 @@ function buyUp(id) {
   meta.gold -= c; meta.spent += c; spend(c); meta.ups[id] = up(id) + 1; saveMeta(); sfx('s_buy', 0);
 }
 function showShop(focus) {
+  // Upgrades as a list with details beside it (as hero select and the Book of War): choose one, then choose it again to buy.
   const ids = Object.keys(UPGRADES).filter(id => !UPGRADES[id].late || armouryFull());
-  const rows = ids.map(id => {
+  const cards = ids.map(id => {
     const U = UPGRADES[id], r = up(id), maxed = r >= U.max, c = upCost(id);
-    return `<button class="opt card" data-act="buy" data-id="${id}" ${maxed || meta.gold < c ? 'disabled' : ''}>
-      <span class="nm">${U.name}</span><span class="lv">Rank ${r} of ${U.max}</span><span class="ds">${U.desc}${U.max > 1 ? ' per rank' : ''}.</span>
-      <span class="ds ${maxed ? 'new' : 'chestgold'}">${maxed ? 'Fully upgraded' : c + ' gold'}</span></button>`;
+    return `<div class="bookcard" data-id="${id}"${maxed || meta.gold < c ? ' data-off="1"' : ''}><div class="chead"><span class="ctitle"><span class="nm">${U.name}</span><span class="lv">${r} of ${U.max}</span></span></div>
+      <div class="ds">${U.desc}${U.max > 1 ? ' per rank' : ''}.</div>
+      <div class="ds ${maxed ? 'new' : 'chestgold'}">${maxed ? 'Fully upgraded' : `Next rank: ${c} gold${meta.gold < c ? ' (not enough gold)' : '. Choose again to buy.'}`}</div></div>`;
   }).join('');
-  showMenu(`<h2>Armoury</h2><p class="sub">Spend the gold you bring back from battle on permanent upgrades. You have <b class="chestgold">${meta.gold} gold</b> (${meta.earned || 0} earned and ${meta.used || 0} spent in all).${meta.prestige ? ` Prestige ${meta.prestige}: ${Math.round(PRESTIGE.gold * Math.min(PRESTIGE.max, meta.prestige) * 100)}% more gold.` : ''}</p>
-    <div class="cards shop">${rows}</div>
-    <div class="opts" style="margin-top:10px"><button class="opt" data-act="quarter">Quartermaster</button><button class="opt" data-act="refund" ${meta.spent ? '' : 'disabled'}>Refund all (${meta.spent} gold)</button><button class="opt" data-act="title" data-back>Back</button></div>`);
-  if (focus) { sel = ids.indexOf(focus); highlight(); }
+  showMenu(`${armHead('upgrades', `Permanent upgrades (${meta.earned || 0} gold earned and ${meta.used || 0} spent in all).${meta.prestige ? ` Prestige ${meta.prestige}: ${Math.round(PRESTIGE.gold * Math.min(PRESTIGE.max, meta.prestige) * 100)}% more gold.` : ''}`)}
+    <div class="bookgrid">${cards}</div>
+    <div class="opts" style="margin-top:10px"><button class="opt" data-act="refund" ${meta.spent ? '' : 'disabled'}>Refund all (${meta.spent} gold)</button>${armBack}</div>`);
+  overlay.querySelector('.panel').classList.add('wide', 'arm');
+  bookWiki('buy', true); fitPanel();
+  armFocus(opts().findIndex(b => b.dataset.act === 'buy' && b.dataset.id === (focus || ids.find(id => up(id) < UPGRADES[id].max && meta.gold >= upCost(id)) || ids[0])));
 }
 // Hero select: a compact tile per hero (both sides side by side) and a details pane for the one highlighted.
 // With a mouse, hovering shows the details and a click picks; on touch or a pad, the first tap or press shows the
@@ -6242,11 +6307,9 @@ function endRun(won) {
   runs.push(runRecord(won)); if (runs.length > 200) runs = runs.slice(-200); store.set('tos_runs', runs);
   if (G.t > best.time || (won && G.kills > best.kills)) { best = { time: Math.floor(G.t), kills: G.kills, level: G.hero.level, hero: G.HD.name }; store.set('tos_best', best); }
   const unlocked = bankRun(); G.newAch = G.newAch || checkAchievements(); G.newWeapons = G.newWeapons || unlockWeapons(2); saveMeta();
-  const na = G.newAch;   // captured: G may be a new run by the time the toasts show
-  na.slice(0, 4).forEach((a, i) => setTimeout(() => toast(`Achievement: ${a.name} (+${a.gold} gold)`), 400 + i * 500));
-  if (na.length > 4) { const more = na.length - 4; setTimeout(() => toast(`And ${more} more: see the Book of War`), 400 + 4 * 500); }
   playMusic(won ? 'victory' : 'defeat');
-  showMenu(G.endHtml = `<h2>${won ? 'Victory!' : 'You have fallen'}</h2>${G.space ? '<p class="sub space">Back to the drawing board.</p>' : ''}<p class="sub">${won ? `You held the line for twenty minutes and slew ${G.finalName || 'the final boss'}.` : G.final ? `${G.finalName || 'The final boss'} was too much this time.` : 'The horde was too much this time.'}</p>
+  G.unlocks = unlockCards(unlocked);
+  G.endHtml = `<h2>${won ? 'Victory!' : 'You have fallen'}</h2>${G.space ? '<p class="sub space">Back to the drawing board.</p>' : ''}<p class="sub">${won ? `You held the line for twenty minutes and slew ${G.finalName || 'the final boss'}.` : G.final ? `${G.finalName || 'The final boss'} was too much this time.` : 'The horde was too much this time.'}</p>
     <div class="endbody scrollbox"><div class="endl">
     <div class="stats"><b>Hero</b><span>${G.HD.name}</span><b>Battlefield</b><span>${G.LV.name}${curseOf() ? `, curse ${curseOf()}` : ''}</span><b>Survived</b><span>${fmtTime(G.t)}</span><b>Level</b><span>${G.hero.level}</span><b>Kills</b><span>${G.kills}</span><b>Gold</b><span>+${G.gold}${G.bonus ? ` (+${G.bonus} for surviving)` : ''}</span></div>
     ${deathRecap()}
@@ -6255,9 +6318,43 @@ function endRun(won) {
       G.newHeroes.includes('deathwing') && 'Deathwing has fallen, and now he answers to you. Secret hero: Deathwing!', G.newHeroes.includes('medivh') && 'The Portal is held, and the one who opened it steps out of the shadows. Secret hero: Medivh!'].filter(Boolean).map(t => `<p class="sub chestgold unl">${t}</p>`).join('')}` : ''}
     ${fortNews().map(t => `<p class="sub chestgold unl">${t}</p>`).join('')}
     ${G.newAch.length ? `<h3 class="chestgold">Achievements</h3>${G.newAch.map(a => `<p class="sub chestgold unl">${a.name}: ${a.desc} +${a.gold} gold</p>`).join('')}` : ''}
-    ${nextUp().map(t => `<p class="help nextup">${t}</p>`).join('')}</div><div class="endr">${runBreakdown()}</div></div>
-    <div class="opts endopts"><button class="opt" data-act="retry">Retry</button><button class="opt" data-act="choose">Change hero</button><button class="opt" data-act="runlog">Run log</button><button class="opt" data-act="quit" data-back>Title screen</button></div>`);
-  overlay.querySelector('.panel')?.classList.add('wide', 'scrolls'); fitPanel();
+    ${nextUp().map(t => `<p class="help nextup">${t}</p>`).join('')}</div><div class="endr">${recentStrip()}${runBreakdown()}</div></div>
+    <div class="opts endopts"><button class="opt" data-act="retry">Retry</button><button class="opt" data-act="choose">Change hero</button><button class="opt" data-act="runlog">Run log</button><button class="opt" data-act="quit" data-back>Title screen</button></div>`;
+  if (G.unlocks.length) showUnlock(0); else showEnd();
+}
+function showEnd() { showMenu(G.endHtml); overlay.querySelector('.panel')?.classList.add('wide', 'scrolls'); fitPanel(); }
+// What a run unlocked, shown one card at a time before the end screen (Phase AB): A or a tap for the next, B to skip to the end.
+function unlockCards(field) {
+  const out = [], hp = id => `<canvas class="hpic" data-hero="${id}" width="46" height="38"></canvas>`;
+  const fi = field && LEVELS.findIndex(L => L.name === field);
+  if (field) out.push({ pic: `<canvas class="fpic" width="128" height="96" data-level="${LEVELS[fi].id}"></canvas>`, kind: 'New battlefield', name: field, line: LEVELS[fi].blurb });
+  const secret = { peasant: 'Someone has been watching from the woodpile. The Peasant and the Peon join you!', deathwing: 'Deathwing has fallen, and now he answers to you.', medivh: 'The Portal is held, and the one who opened it steps out of the shadows.' };
+  for (const id of G.newHeroes) if (!HEROES[id].secret || secret[id]) out.push({ pic: hp(id), kind: HEROES[id].secret ? 'Secret hero' : 'New hero', name: id === 'peasant' ? 'The Peasant and the Peon' : HEROES[id].name, line: secret[id] || `${HEROES[id].side}. Waiting for you on hero select.` });
+  for (const id of G.newWeapons) out.push({ pic: bookIcon('w:' + id), kind: 'New weapon in the armoury', name: WEAPONS[id].name, line: `${WEAPONS[id].desc}${WEAPONS[id].side ? ` (${WEAPONS[id].side} heroes)` : ''}` });
+  for (const id of G.revealed || []) out.push({ pic: hp(id), kind: 'Prisoner found', name: HEROES[id].name, line: `Held in ${anSide(enemyOf(HEROES[id].side))} fortress. Play as ${anSide(HEROES[id].side)} hero to free him.` });
+  for (const a of G.newAch) out.push({ pic: achIcon(), kind: 'Achievement', name: a.name, line: `${a.desc} +${a.gold} gold.` });
+  return out;
+}
+function showUnlock(i) {
+  const u = G.unlocks[i], n = G.unlocks.length; if (!u) return showEnd();
+  const last = i + 1 >= n;
+  showMenu(`<div class="unlockcard"><div class="ukind chestgold">${u.kind}</div><div class="upic">${u.pic}</div><h2>${u.name}</h2>${u.line ? `<p class="sub">${u.line}</p>` : ''}</div>
+    <div class="opts"><button class="opt primary" data-act="unlocknext" data-i="${i + 1}"${last ? ' data-back' : ''}>${last ? 'Continue' : `Next (${i + 1} of ${n})`}</button>${last ? '' : '<button class="opt" data-act="endscreen" data-back>Skip</button>'}</div>`);
+  const fc = overlay.querySelector('.upic canvas.fpic');
+  if (fc) { const pv = fieldPreview(LEVELS.find(L => L.id === fc.dataset.level), foeSideOf(G.heroId)); if (pv) { const draw = () => fc.getContext('2d').drawImage(pv, 0, 0); if (pv.complete === false) pv.addEventListener('load', draw, { once: true }); else draw(); } else fc.remove(); }
+  drawHeroPics(); sel = 0; highlight(); fitPanel();
+  sfx(u.kind === 'Achievement' ? 's_buy' : 's_level', 0);
+}
+// The last ten runs, oldest first: how long each lasted and what ended it, so a player can see where runs end.
+function recentStrip() {
+  const last = runs.slice(-10); if (last.length < 2) return '';
+  const lv = id => (LEVELS.find(l => l.id === id) || { name: id }).name, hn = id => HEROES[id] ? HEROES[id].name.split(' ')[0] : id;
+  const why = r => r.won ? 'won' : (KILLER[r.by] || srcName(r.by || '?')).toLowerCase();
+  const top_ = Math.max(300, ...last.map(r => Math.min(r.t, RUN_LEN)));   // scaled to the longest of them, so short runs still show their differences
+  const bars = last.map((r, i) => `<div class="rbar${r.won ? ' won' : ''}${i === last.length - 1 ? ' now' : ''}" title="${hn(r.hero)}, ${lv(r.level)}: ${r.won ? 'won' : 'fell at ' + fmtTime(r.t) + ' to ' + why(r)}"><i style="height:${Math.max(4, Math.round(Math.min(r.t, RUN_LEN) / top_ * 100))}%"></i><span>${fmtTime(r.t)}</span></div>`).join('');
+  const ends = {}; for (const r of last) if (!r.won) { const k = KILLER[r.by] || srcName(r.by || '?'); ends[k] = (ends[k] || 0) + 1; }
+  const top = Object.entries(ends).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${k.charAt(0).toUpperCase() + k.slice(1)} ${n}`).join(', ');
+  return `<div class="recent"><h3>Your last ${last.length} runs</h3><div class="rbars" aria-label="Time survived in your last ${last.length} runs">${bars}</div>${top ? `<p class="help">Ended by: ${top}.</p>` : ''}</div>`;
 }
 // The fuller end of a run: damage by weapon, healing and damage taken, and health over time.
 function runBreakdown() {
@@ -6731,7 +6828,7 @@ async function boot() {
 // Keep a copy for playing offline when served from the web (GitHub Pages) or the test server.
 if ('serviceWorker' in navigator && /(^|\.)github\.io$|^localhost$/.test(location.hostname))
   navigator.serviceWorker.register('sw.js').catch(() => {});
-window.__tos = { showQuarter, mstat, queueRunLog, sendRunLogs, showInbox, newLogs, showShop, showWardrobe, showSupplies, showMusicRoom, showPrestige, armouryFull, LOOKS, CHALLENGES, SUPPLIES, BIND, bindTo, keyFor, padFor, showControls, get bindWait() { return bindWait; }, findMain, ICON_ENTRY, frameImage, moveDir, padHints, showHudBtns, cfg, resize, tacoPx, tacoOn, applyTaco, showTacoFit, viewH, recalc, fire, addItem, openLevelUp, weaponStats, evoStats, WEAPON_UNLOCKS, FAV, PACTS, PACT, RARE, NEW_W, unionable, forgeUnion, weaponOpen, unlockWeapons, fireNew, pmax, favOf, offerable, wTag, cardMeta, sheep, nameFor, get G() { return G; }, DB, md, packState, packLater, PACK, showSettings, musicSource, midiHas, midiSong, ensureAudio, playlistFor, LEVELS_IDS: () => LEVELS.map(l => l.id), tileSkin, hasFoe, pickType, NEWFOES, UNIF_ONLY, UNIF_ART, unif, unifSprite, UPGRADE_ROLES, upgradeArt, rebuildSprites, get A() { return A; }, SPIRE, spireWeak, wallRing, FINALS, SPACE, drawSpace, runLogCode, addGold, hpCol, voiceLines, voiceNote, ACH, CURSE, curseOpen, checkAchievements, P_, addMark, PERF, perfFrame, nextUp, loadTileset, WALL, WALL_SHAPE, wallRing, solidAt, GRACE, graceFor, updateHomeIcon, setHomeIcon: v => { HOME_ICON = v; }, livingBosses, tip, TIPS, PORTAL, portalPos, updatePortal, AMBUSH, updateAmbush, rebuildSprites, LEVELS, shipCells, shipAt, EARLY, BOSSFIGHT, BOSS_K, upCost, showTitle, catchUpUnlocks, newRun, update, A, Core, hitEnemy, spawnEnemy, cfg, SPEEDS, SPEED_NAMES, MUSIC, MENU_MUSIC, mu, loadTrack, playMusic, meta, terrainChunk, footBlocked, flowDir, FLOW, nearestLand, washAshore, PRISON, isPrisoner, BOAT, seaAt, boatFits, landNear, tryBoard, moveBoat, hurtBoat, setupBoats, deathRecap, srcName, RECAP, revealPrisoners, setupFortress, freePrisoner, isFortCamp, recordProgress, buyHero, nextUp, heroDetails, render, importFromHandle, findInstall, installPaths, usePowerup, POWERUPS, UPGRADES, endRun, get runs() { return runs; }, saveRun, continueRun, makeSaveCode, readSaveCode, unpackTrack, musicWorker, showBook, resetProgress, openLab, showImport, loadFiles, loadPack, isDemoMain, PACK, AUTO_ROLES, MPQ_SOUNDS, levelOpen, showLevels, showSaveCode, heroOpen, buyHero, HERO_UNLOCKS, START_HEROES, recordProgress, nextUp, showChoose, HERO_UNLOCKS, UPGRADE, upShare, TEAM, STRETCH, MID, PACE, ECON, showRunLog, runLogCode, HEROES, SECRET, LABOUR, rosterDone, revealSecret, setSafe: v => { safeOverride = v; resize(); }, get SAFE() { return SAFE; }, get VIEW() { return { W, H, SCALE }; }, fitStage, showAbout, runBreakdown, OPT_DEFS, LATE, FINAL, BOSS_HIT, BOSSES, BOSS_POOL, FINALS, FOES, spawnBoss, upCost, EVOS, evolve, evolvable, openChest, snapRun, pauseRun, choices, pickCard, drawFromBag, iconKey, ITEM_ICONS, WEAPONS, PASSIVES, MAX_LVL };
+window.__tos = { showWarRoom, showUnlock, showEnd, recentStrip, showQuarter, mstat, queueRunLog, sendRunLogs, showInbox, newLogs, showShop, showWardrobe, showSupplies, showMusicRoom, showPrestige, armouryFull, LOOKS, CHALLENGES, SUPPLIES, BIND, bindTo, keyFor, padFor, showControls, get bindWait() { return bindWait; }, findMain, ICON_ENTRY, frameImage, moveDir, padHints, showHudBtns, cfg, resize, tacoPx, tacoOn, applyTaco, showTacoFit, viewH, recalc, fire, addItem, openLevelUp, weaponStats, evoStats, WEAPON_UNLOCKS, FAV, PACTS, PACT, RARE, NEW_W, unionable, forgeUnion, weaponOpen, unlockWeapons, fireNew, pmax, favOf, offerable, wTag, cardMeta, sheep, nameFor, get G() { return G; }, DB, md, packState, packLater, PACK, showSettings, musicSource, midiHas, midiSong, ensureAudio, playlistFor, LEVELS_IDS: () => LEVELS.map(l => l.id), tileSkin, hasFoe, pickType, NEWFOES, UNIF_ONLY, UNIF_ART, unif, unifSprite, UPGRADE_ROLES, upgradeArt, rebuildSprites, get A() { return A; }, SPIRE, spireWeak, wallRing, FINALS, SPACE, drawSpace, runLogCode, addGold, hpCol, voiceLines, voiceNote, ACH, CURSE, curseOpen, checkAchievements, P_, addMark, PERF, perfFrame, nextUp, loadTileset, WALL, WALL_SHAPE, wallRing, solidAt, GRACE, graceFor, updateHomeIcon, setHomeIcon: v => { HOME_ICON = v; }, livingBosses, tip, TIPS, PORTAL, portalPos, updatePortal, AMBUSH, updateAmbush, rebuildSprites, LEVELS, shipCells, shipAt, EARLY, BOSSFIGHT, BOSS_K, upCost, showTitle, catchUpUnlocks, newRun, update, A, Core, hitEnemy, spawnEnemy, cfg, SPEEDS, SPEED_NAMES, MUSIC, MENU_MUSIC, mu, loadTrack, playMusic, meta, terrainChunk, footBlocked, flowDir, FLOW, nearestLand, washAshore, PRISON, isPrisoner, BOAT, seaAt, boatFits, landNear, tryBoard, moveBoat, hurtBoat, setupBoats, deathRecap, srcName, RECAP, revealPrisoners, setupFortress, freePrisoner, isFortCamp, recordProgress, buyHero, nextUp, heroDetails, render, importFromHandle, findInstall, installPaths, usePowerup, POWERUPS, UPGRADES, endRun, get runs() { return runs; }, saveRun, continueRun, makeSaveCode, readSaveCode, unpackTrack, musicWorker, showBook, resetProgress, openLab, showImport, loadFiles, loadPack, isDemoMain, PACK, AUTO_ROLES, MPQ_SOUNDS, levelOpen, showLevels, showSaveCode, heroOpen, buyHero, HERO_UNLOCKS, START_HEROES, recordProgress, nextUp, showChoose, HERO_UNLOCKS, UPGRADE, upShare, TEAM, STRETCH, MID, PACE, ECON, showRunLog, runLogCode, HEROES, SECRET, LABOUR, rosterDone, revealSecret, setSafe: v => { safeOverride = v; resize(); }, get SAFE() { return SAFE; }, get VIEW() { return { W, H, SCALE }; }, fitStage, showAbout, runBreakdown, OPT_DEFS, LATE, FINAL, BOSS_HIT, BOSSES, BOSS_POOL, FINALS, FOES, spawnBoss, upCost, EVOS, evolve, evolvable, openChest, snapRun, pauseRun, choices, pickCard, drawFromBag, iconKey, ITEM_ICONS, WEAPONS, PASSIVES, MAX_LVL };
 boot();
 })();
 </script>
