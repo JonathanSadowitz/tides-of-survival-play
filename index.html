@@ -1216,7 +1216,7 @@ addEventListener('gamepadconnected', () => { if (G && G.state === 'play') showHu
 addEventListener('gamepaddisconnected', () => { if (G && G.state === 'play') showHudBtns(true); if (menuOpen()) { padHints(); wcify(overlay); } });
 function cycleSpeed() { cfg.opts.speed = SPEEDS[(SPEEDS.indexOf(cfg.opts.speed) + 1) % SPEEDS.length]; saveCfg(); speedIcon(); if (G && G.log) logEvent(`speed ${cfg.opts.speed}`); if (G && G.state === 'play') banner(`Game speed: ${speedName(cfg.opts.speed)}`); }
 // The version: kept in step with package.json. The deploy script stamps BUILD with the commit and date.
-const VERSION = '0.36.1', BUILD = '961e183 2026-12-06';
+const VERSION = '0.36.2', BUILD = 'd38e085 2026-12-10';
 const ITCH_URL = 'https://captmurdock.itch.io/tides-of-survival';
 const RUN_LEN = 20 * 60;   // Phase G: 20 minutes (was 15)
 // The first minutes are gentler: enemy numbers, health and damage ease up to full strength over seven minutes,
@@ -2393,8 +2393,18 @@ const PRISON = { march: 90, heroes: ['turalyon', 'dentarg', 'kurdran', 'guldan',
 const isPrisoner = id => PRISON.heroes.includes(id);
 // An easy ladder: the first heroes come within a few runs, the later ones take real mastery.
 const HERO_GAP = 2;   // runs between heroes earned by goals
-const FIELD_RUNS = 5;   // runs on a battlefield before the next one can open
+const FIELD_RUNS = 3;   // runs on a battlefield before the next one can open (5 until 0.36.2; Jon, 10 December 2026: unlocking every battlefield took too long)
 const fieldRuns = id => (P_().runsOn || {})[id] || 0;
+// The next battlefield opens once both goals on the one before are met, in either order: FIELD_RUNS runs there and a
+// best of UNLOCK_T there (10 December 2026: it used to need 10:00 in a run that came after the five, so Jon's 13:33 on
+// Durotar in an early run never counted, while the end screen said Swamp of Sorrows would open after his next run).
+const fieldEarned = i => fieldRuns(LEVELS[i].id) >= FIELD_RUNS && (P_().lv[LEVELS[i].id] || 0) >= UNLOCK_T;
+function openEarnedFields() {
+  const got = [];
+  while (meta.unlocked + 1 < LEVELS.length && fieldEarned(meta.unlocked)) { meta.unlocked++; got.push(LEVELS[meta.unlocked].name); }
+  if (got.length) saveMeta();
+  return got;
+}
 const sideTime = side => Math.max(0, ...Object.keys(HEROES).filter(i => HEROES[i].side === side).map(i => P_().time[i] || 0));
 const HERO_UNLOCKS = {
   alleria:  { cost: 300,  goal: 'Survive 5:00 as an Alliance hero', done: () => sideTime('Alliance') >= 300, left: () => fmtTime(300 - sideTime('Alliance')) + ' to go', best: () => `best ${fmtTime(sideTime('Alliance'))}` },
@@ -5554,6 +5564,7 @@ function showTitle() {
   if (meta.wpnV !== 1) { meta.wpnV = 1; const got = unlockWeapons(99); saveMeta(); if (got.length) setTimeout(() => toast(`New weapons in the armoury: ${got.map(id => WEAPONS[id].name).join(', ')}`), 600); }   // Phase V: what past runs already earned
   if (!caughtUp) { caughtUp = true; const got = meta.ladder === 2 ? [] : catchUpUnlocks(); if (meta.ladder !== 2) { meta.ladder = 2; saveMeta(); }   // once, for saves from before the easier goals
     if (got.length) { showHudBtns(false); playMusic('menu'); showMenu(`<h2>New unlocks</h2><p class="sub">The goals for heroes and battlefields are easier now, and your past runs already meet some of them.</p><p>Unlocked: <b>${got.join(', ')}</b>.</p><div class="opts"><button class="opt" data-act="title" data-back>Continue</button></div>`); return; } }
+  const opened = openEarnedFields(); if (opened.length) setTimeout(() => toast(`${opened.join(', ')} ${opened.length > 1 ? 'are' : 'is'} open.`), 600);   // saves caught by the old rule
   showHudBtns(false); playMusic('menu');
   const l = meta.last, lv = l && LEVELS.find(x => x.id === l.level);
   if (A.menuBg && A.btn) {
@@ -6381,9 +6392,9 @@ function runBreakdown() {
 function bankRun() {
   if (G.banked) return null;
   G.banked = true; G.bonus = Math.floor(Math.min(G.t, RUN_LEN) / 60) * ECON.minute; meta.gold += G.gold + G.bonus; meta.earned = (meta.earned || 0) + G.gold + G.bonus; store.del(RUN_KEY);   // a little extra for every minute survived
+  G.newHeroes = recordProgress();   // counts this run and its time first, so the battlefield check below sees them
   const i = LEVELS.indexOf(G.LV); let unlocked = null;
-  if (G.t >= UNLOCK_T && fieldRuns(LEVELS[i].id) >= FIELD_RUNS && i === meta.unlocked && i + 1 < LEVELS.length) { meta.unlocked = i + 1; unlocked = LEVELS[i + 1].name; }   // time on a battlefield before the next
-  G.newHeroes = recordProgress();
+  if (i === meta.unlocked && i + 1 < LEVELS.length && fieldEarned(i)) { meta.unlocked = i + 1; unlocked = LEVELS[i + 1].name; }   // five runs and 10:00 there, in either order
   saveMeta(); return unlocked;
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseRun(); });
@@ -6839,7 +6850,7 @@ async function boot() {
 // Keep a copy for playing offline when served from the web (GitHub Pages) or the test server.
 if ('serviceWorker' in navigator && /(^|\.)github\.io$|^localhost$/.test(location.hostname))
   navigator.serviceWorker.register('sw.js').catch(() => {});
-window.__tos = { showWarRoom, showUnlock, showEnd, recentStrip, showQuarter, mstat, queueRunLog, sendRunLogs, showInbox, newLogs, showShop, showWardrobe, showSupplies, showMusicRoom, showPrestige, armouryFull, LOOKS, CHALLENGES, SUPPLIES, BIND, bindTo, keyFor, padFor, showControls, get bindWait() { return bindWait; }, findMain, ICON_ENTRY, frameImage, moveDir, padHints, showHudBtns, cfg, resize, tacoPx, tacoOn, applyTaco, showTacoFit, viewH, recalc, fire, addItem, openLevelUp, weaponStats, evoStats, WEAPON_UNLOCKS, FAV, PACTS, PACT, RARE, NEW_W, unionable, forgeUnion, weaponOpen, unlockWeapons, fireNew, pmax, favOf, offerable, wTag, cardMeta, sheep, nameFor, get G() { return G; }, DB, md, packState, packLater, PACK, showSettings, musicSource, midiHas, midiSong, ensureAudio, playlistFor, LEVELS_IDS: () => LEVELS.map(l => l.id), tileSkin, hasFoe, pickType, NEWFOES, UNIF_ONLY, UNIF_ART, unif, unifSprite, UPGRADE_ROLES, upgradeArt, rebuildSprites, get A() { return A; }, SPIRE, spireWeak, wallRing, FINALS, SPACE, drawSpace, runLogCode, addGold, hpCol, voiceLines, voiceNote, ACH, CURSE, curseOpen, checkAchievements, P_, addMark, PERF, perfFrame, nextUp, loadTileset, WALL, WALL_SHAPE, wallRing, solidAt, GRACE, graceFor, updateHomeIcon, setHomeIcon: v => { HOME_ICON = v; }, livingBosses, tip, TIPS, PORTAL, portalPos, updatePortal, AMBUSH, updateAmbush, rebuildSprites, LEVELS, shipCells, shipAt, EARLY, BOSSFIGHT, BOSS_K, upCost, showTitle, catchUpUnlocks, newRun, update, A, Core, hitEnemy, spawnEnemy, cfg, SPEEDS, SPEED_NAMES, MUSIC, MENU_MUSIC, mu, loadTrack, playMusic, meta, terrainChunk, footBlocked, flowDir, FLOW, nearestLand, washAshore, PRISON, isPrisoner, BOAT, seaAt, boatFits, landNear, tryBoard, moveBoat, hurtBoat, setupBoats, deathRecap, srcName, RECAP, revealPrisoners, setupFortress, freePrisoner, isFortCamp, recordProgress, buyHero, nextUp, heroDetails, render, importFromHandle, findInstall, installPaths, usePowerup, POWERUPS, UPGRADES, endRun, get runs() { return runs; }, saveRun, continueRun, makeSaveCode, readSaveCode, unpackTrack, musicWorker, showBook, resetProgress, openLab, showImport, loadFiles, loadPack, isDemoMain, PACK, AUTO_ROLES, MPQ_SOUNDS, levelOpen, showLevels, showSaveCode, heroOpen, buyHero, HERO_UNLOCKS, START_HEROES, recordProgress, nextUp, showChoose, HERO_UNLOCKS, UPGRADE, upShare, TEAM, STRETCH, MID, PACE, ECON, showRunLog, runLogCode, HEROES, SECRET, LABOUR, rosterDone, revealSecret, setSafe: v => { safeOverride = v; resize(); }, get SAFE() { return SAFE; }, get VIEW() { return { W, H, SCALE }; }, fitStage, showAbout, runBreakdown, OPT_DEFS, LATE, FINAL, BOSS_HIT, BOSSES, BOSS_POOL, FINALS, FOES, spawnBoss, upCost, EVOS, evolve, evolvable, openChest, snapRun, pauseRun, choices, pickCard, drawFromBag, iconKey, ITEM_ICONS, WEAPONS, PASSIVES, MAX_LVL };
+window.__tos = { fieldEarned, openEarnedFields, showWarRoom, showUnlock, showEnd, recentStrip, showQuarter, mstat, queueRunLog, sendRunLogs, showInbox, newLogs, showShop, showWardrobe, showSupplies, showMusicRoom, showPrestige, armouryFull, LOOKS, CHALLENGES, SUPPLIES, BIND, bindTo, keyFor, padFor, showControls, get bindWait() { return bindWait; }, findMain, ICON_ENTRY, frameImage, moveDir, padHints, showHudBtns, cfg, resize, tacoPx, tacoOn, applyTaco, showTacoFit, viewH, recalc, fire, addItem, openLevelUp, weaponStats, evoStats, WEAPON_UNLOCKS, FAV, PACTS, PACT, RARE, NEW_W, unionable, forgeUnion, weaponOpen, unlockWeapons, fireNew, pmax, favOf, offerable, wTag, cardMeta, sheep, nameFor, get G() { return G; }, DB, md, packState, packLater, PACK, showSettings, musicSource, midiHas, midiSong, ensureAudio, playlistFor, LEVELS_IDS: () => LEVELS.map(l => l.id), tileSkin, hasFoe, pickType, NEWFOES, UNIF_ONLY, UNIF_ART, unif, unifSprite, UPGRADE_ROLES, upgradeArt, rebuildSprites, get A() { return A; }, SPIRE, spireWeak, wallRing, FINALS, SPACE, drawSpace, runLogCode, addGold, hpCol, voiceLines, voiceNote, ACH, CURSE, curseOpen, checkAchievements, P_, addMark, PERF, perfFrame, nextUp, loadTileset, WALL, WALL_SHAPE, wallRing, solidAt, GRACE, graceFor, updateHomeIcon, setHomeIcon: v => { HOME_ICON = v; }, livingBosses, tip, TIPS, PORTAL, portalPos, updatePortal, AMBUSH, updateAmbush, rebuildSprites, LEVELS, shipCells, shipAt, EARLY, BOSSFIGHT, BOSS_K, upCost, showTitle, catchUpUnlocks, newRun, update, A, Core, hitEnemy, spawnEnemy, cfg, SPEEDS, SPEED_NAMES, MUSIC, MENU_MUSIC, mu, loadTrack, playMusic, meta, terrainChunk, footBlocked, flowDir, FLOW, nearestLand, washAshore, PRISON, isPrisoner, BOAT, seaAt, boatFits, landNear, tryBoard, moveBoat, hurtBoat, setupBoats, deathRecap, srcName, RECAP, revealPrisoners, setupFortress, freePrisoner, isFortCamp, recordProgress, buyHero, nextUp, heroDetails, render, importFromHandle, findInstall, installPaths, usePowerup, POWERUPS, UPGRADES, endRun, get runs() { return runs; }, saveRun, continueRun, makeSaveCode, readSaveCode, unpackTrack, musicWorker, showBook, resetProgress, openLab, showImport, loadFiles, loadPack, isDemoMain, PACK, AUTO_ROLES, MPQ_SOUNDS, levelOpen, showLevels, showSaveCode, heroOpen, buyHero, HERO_UNLOCKS, START_HEROES, recordProgress, nextUp, showChoose, HERO_UNLOCKS, UPGRADE, upShare, TEAM, STRETCH, MID, PACE, ECON, showRunLog, runLogCode, HEROES, SECRET, LABOUR, rosterDone, revealSecret, setSafe: v => { safeOverride = v; resize(); }, get SAFE() { return SAFE; }, get VIEW() { return { W, H, SCALE }; }, fitStage, showAbout, runBreakdown, OPT_DEFS, LATE, FINAL, BOSS_HIT, BOSSES, BOSS_POOL, FINALS, FOES, spawnBoss, upCost, EVOS, evolve, evolvable, openChest, snapRun, pauseRun, choices, pickCard, drawFromBag, iconKey, ITEM_ICONS, WEAPONS, PASSIVES, MAX_LVL };
 boot();
 })();
 </script>
