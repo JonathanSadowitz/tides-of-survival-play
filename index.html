@@ -229,6 +229,10 @@
   .warroom .wrstart{margin:10px auto 4px;max-width:320px} .wrrow{margin-top:8px} .wrrow h3.side{margin:4px 0} .wrrow .help{margin:4px 0 0}
   #overlay .warroom .opts.fieldbtns{flex-wrap:wrap}
   .booklist button.bookentry.off .nm{opacity:.6}
+  .arm .booklist .chead{width:100%} .arm .booklist{max-height:min(calc(56 * var(--vh)),470px)} .arm .booklist .cicon{width:22px!important;height:19px!important} @media (pointer:fine){ .arm .booklist button.bookentry{min-height:0;padding:1px 6px} } .uprice{margin-left:auto;padding-left:8px;font-size:14px;color:#f2c94c;white-space:nowrap} .uprice.short{color:#8b7d62} .uprice.max{color:#9fd06a;font-weight:bold;letter-spacing:.5px}
+  .pips{display:inline-flex;gap:3px;align-items:center} .pips i{display:inline-block;width:9px;height:9px;border:1px solid #b8913c;background:#1e160d} .pips i.on{background:#e8c45a;border-color:#f3dc8a}
+  .armbar{height:5px;margin:2px auto 6px;max-width:420px;background:#1e160d;border:1px solid #6b5228} .armbar i{display:block;height:100%;background:#e8c45a}
+  .help.armtally{margin:6px 0 0;opacity:.75}
   .hinfo{margin-top:8px;border:1px solid var(--gold2);border-radius:6px;padding:8px 12px;background:rgba(0,0,0,.25);min-height:104px;text-align:left}
   .hinfo-in{display:flex;gap:12px;align-items:flex-start} .hinfo .nm{color:var(--gold);font-size:18px} .hinfo .ds{display:block;font-size:15px;margin-top:4px}
   .hinfo .opts{margin-top:8px;justify-content:flex-start}
@@ -1216,7 +1220,7 @@ addEventListener('gamepadconnected', () => { if (G && G.state === 'play') showHu
 addEventListener('gamepaddisconnected', () => { if (G && G.state === 'play') showHudBtns(true); if (menuOpen()) { padHints(); wcify(overlay); } });
 function cycleSpeed() { cfg.opts.speed = SPEEDS[(SPEEDS.indexOf(cfg.opts.speed) + 1) % SPEEDS.length]; saveCfg(); speedIcon(); if (G && G.log) logEvent(`speed ${cfg.opts.speed}`); if (G && G.state === 'play') banner(`Game speed: ${speedName(cfg.opts.speed)}`); }
 // The version: kept in step with package.json. The deploy script stamps BUILD with the commit and date.
-const VERSION = '0.36.2', BUILD = 'd38e085 2026-12-10';
+const VERSION = '0.37.0', BUILD = '831f7f9 2026-12-10';
 const ITCH_URL = 'https://captmurdock.itch.io/tides-of-survival';
 const RUN_LEN = 20 * 60;   // Phase G: 20 minutes (was 15)
 // The first minutes are gentler: enemy numbers, health and damage ease up to full strength over seven minutes,
@@ -1633,7 +1637,7 @@ function rebuildSprites() {
   const main = findMain(), icd = main && Core.safeEntry(A.wars[main], ICON_ENTRY);
   if (icd && Core.isGfu(icd)) {
     const n = Core.u16(icd, 0), iw = Core.u16(icd, 2), ih = Core.u16(icd, 4);
-    for (const [id, ix0] of [...Object.entries(HERO_ICONS), ...Object.entries(ITEM_ICONS)]) {
+    for (const [id, ix0] of [...Object.entries(HERO_ICONS), ...Object.entries(ITEM_ICONS), ...Object.entries(UP_ICON_IX)]) {
       const ix = ix0;
       if (ix >= n) continue;
       const c = document.createElement('canvas'); c.width = iw; c.height = ih;
@@ -2740,7 +2744,7 @@ function snapRun() {
   return { v: 1, hero: G.heroId, level: G.LV.id, seed: G.terrain.seed, t: G.t, kills: G.kills, gold: G.gold,
     lab: G.labour || 0, bp: G.bossPlan || null, bossN: G.bossN || 0, eliteNext: G.eliteNext, eliteN: G.eliteN, swarmNext: G.swarmNext,
     bs: G.enemies.filter(e => e.boss && e.hp > 0).map(b => ({ n: b.boss, f: b.hp / b.maxHp })),   // every boss still alive, as wounded as he is
-    revives: G.revives, rerolls: G.rerolls, banishes: G.banishes, banned: G.banned || [], pc: G.pacts || [], un: G.unionN || 0, curse: G.curse || 0, ch: G.challenge || '', bare: !!G.bare,
+    revives: G.revives, rerolls: G.rerolls, banishes: G.banishes, banned: G.banned || [], pc: G.pacts || [], un: G.unionN || 0, curse: G.curse || 0, ch: G.challenge || '', bare: !!G.bare, au: G.auto ? 1 : 0,
     sp: G.space ? 1 : 0, ac: { evo: G.evoN || 0, bs: G.bossSlain || [], camps: G.campsDone || 0, ships: G.shipsSunk || 0, walls: G.wallsDown || 0, unt: G.untouchedSet ? !!G.untouched : null },   // achievement counters   // lost from saves 0.11.3 to 0.13.0: a comment swallowed them
     pending: G.pending + (G.state === 'levelup' ? 1 : 0), chests: G.chestQueue,
     h: { x: h.x, y: h.y, hp: h.hp, xp: h.xp, level: h.level, next: h.next },
@@ -2763,7 +2767,7 @@ function continueRun() {
   G.weapons = {}; for (const [k, l] of Object.entries(s.w || {})) if (WEAPONS[k]) G.weapons[k] = { lvl: l, cd: 0.3, tick: 0, evo: (s.e || []).includes(k) && !!EVOS[k] };
   G.passives = Object.fromEntries(Object.entries(s.p || {}).filter(([k]) => PASSIVES[k]));   // drops retired passives
   // Saves from before the named bosses counted bosses due every 4 minutes from 5:00; they map onto the new 5, 10, 15.
-  Object.assign(G, { challenge: s.ch || '', t: s.t, kills: s.kills, gold: s.gold, bossN: s.bossNext ? BOSSES.filter(B => B.at < s.t).length : s.bossN || 0, eliteNext: s.eliteNext ?? Math.max(PACE.elite, s.t + 20), eliteN: s.eliteN || 0, swarmNext: s.swarmNext, revives: s.revives ?? up('revival'), rerolls: s.rerolls ?? 2 + up('reroll'), pacts: (s.pc || []).filter(k => PACTS[k]), unionN: s.un || 0, banishes: s.banishes ?? up('banish'), banishMax: up('banish'), banned: s.banned || [], curse: s.curse ?? 0, bare: !!s.bare, evoN: s.ac?.evo || 0, bossSlain: s.ac?.bs || [], campsDone: s.ac?.camps || 0, shipsSunk: s.ac?.ships || 0, wallsDown: s.ac?.walls || 0, untouchedSet: s.ac?.unt != null, untouched: !!s.ac?.unt, pending: s.pending || 0, chestQueue: s.chests || [] });
+  Object.assign(G, { auto: !!s.au, challenge: s.ch || '', t: s.t, kills: s.kills, gold: s.gold, bossN: s.bossNext ? BOSSES.filter(B => B.at < s.t).length : s.bossN || 0, eliteNext: s.eliteNext ?? Math.max(PACE.elite, s.t + 20), eliteN: s.eliteN || 0, swarmNext: s.swarmNext, revives: s.revives ?? up('revival'), rerolls: s.rerolls ?? 2 + up('reroll'), pacts: (s.pc || []).filter(k => PACTS[k]), unionN: s.un || 0, banishes: s.banishes ?? up('banish'), banishMax: up('banish'), banned: s.banned || [], curse: s.curse ?? 0, bare: !!s.bare, evoN: s.ac?.evo || 0, bossSlain: s.ac?.bs || [], campsDone: s.ac?.camps || 0, shipsSunk: s.ac?.ships || 0, wallsDown: s.ac?.walls || 0, untouchedSet: s.ac?.unt != null, untouched: !!s.ac?.unt, pending: s.pending || 0, chestQueue: s.chests || [] });
   Object.assign(G.hero, { x: s.h.x, y: s.h.y, xp: s.h.xp, level: s.h.level, next: s.h.next }); G.labour = s.lab || 0; G.bossPlan = s.bp && s.bp.length === BOSSES.length ? s.bp : null;   // runs saved before 20-minute runs plan again
   recalc(); G.hero.hp = Math.max(1, Math.min(s.h.hp, G.hero.maxHp));
   for (const b of [].concat(s.bs || [])) if (BOSSES[b.n - 1]) spawnBoss(b.n, b.f);   // older saves kept one boss, not a list
@@ -2774,7 +2778,7 @@ function continueRun() {
     G.camps.set(c.key, { key: c.key, c: camp, ox: c.ox, oy: c.oy, dead: new Set(c.dead), wallDead: new Set(c.wd || []), chest: c.chest, ents: [], spawnT: 2, live: false, warned: true });
     if (camp.enemy) for (const i of c.dead) clearBuilding(camp, i);
   }
-  if (G.log) { G.log.cont = Math.round(s.t); G.log.s.length = 0; }   // the log covers only the part played after continuing
+  if (G.log) { G.log.cont = Math.round(s.t); G.log.s.length = 0; if (G.auto) G.log.auto = 1; }   // the log covers only the part played after continuing
   saveRun(); pauseRun(true);
 }
 addEventListener('pagehide', saveRun);
@@ -2797,6 +2801,7 @@ function newRun(heroId, levelId, seed) {
   addItem('w', HD.start); recalc(); G.hero.hp = G.hero.maxHp; logStart(); if (G.space) logEvent('orcs in space');
   G.revives = up('revival') + up('secondwind'); G.rerolls = 2 + up('reroll'); G.banishes = G.banishMax = up('banish');
   if (up('headstart')) G.pending = (G.pending || 0) + 1;
+  G.auto = !!(meta.autoBought && meta.autoUp); if (G.auto && G.log) G.log.auto = 1;
   useSupplies(); payChallenge(); if (G.challenge) { recalc(); G.hero.hp = G.hero.maxHp; }   // one reroll every run is free (Phase V)
   G.fav = new Set(favOf(heroId)); G.pacts = [];
   if (typeof startLevel === 'function') startLevel();
@@ -5493,6 +5498,8 @@ overlay.addEventListener('click', e => {
   else if (act === 'armoury') { if (mu.kind && String(mu.kind).startsWith('song:') && b.dataset.tab !== 'music') playMusic('menu'); ({ upgrades: showShop, supplies: showSupplies, wardrobe: showWardrobe, music: showMusicRoom, prestige: showPrestige })[b.dataset.tab](); }
   else if (act === 'quarter') { if (mu.kind && String(mu.kind).startsWith('song:')) playMusic('menu'); showSupplies(); }   // the Quartermaster screen is gone: its parts are Armoury tabs
   else if (act === 'supplies') showSupplies();
+  else if (act === 'buyauto') { if (!meta.autoBought && meta.gold >= AUTO_COST) { meta.gold -= AUTO_COST; spend(AUTO_COST); meta.autoBought = true; meta.autoUp = true; saveMeta(); sfx('s_buy', 0); } showSupplies('auto'); }
+  else if (act === 'autoup') { meta.autoUp = !meta.autoUp; saveMeta(); showWarRoom(b.dataset.id, b.dataset.level, 'autoup'); }
   else if (act === 'supply') { const k = b.dataset.k, c = SUPPLIES[k].cost; if (meta.gold >= c) { meta.gold -= c; spend(c); (meta.supplies ||= {})[k] = (meta.supplies[k] || 0) + 1; saveMeta(); sfx('s_buy', 0); } showSupplies(k); }
   else if (act === 'wardrobe') showWardrobe();
   else if (act === 'look') { const id = b.dataset.id, k = b.dataset.k, L = LOOKS[id].find(l => l[0] === k), key = id + ':' + k; meta.looks ||= []; meta.wear ||= {};
@@ -5641,6 +5648,7 @@ function showWarRoom(heroId, levelId, focus) {
     <div class="wrpics"><div class="wrpic"><canvas class="hpic" data-hero="${heroId}" width="46" height="38"></canvas><span class="nm">${H_.name}</span><span class="lv">${H_.side}</span></div>
       <div class="wrpic"><canvas class="fpic" width="128" height="96" data-level="${levelId}"></canvas><span class="nm">${L.name}</span><span class="lv">Best ${P_().lv[L.id] ? fmtTime(P_().lv[L.id]) : 'none yet'}</span></div></div>
     <div class="opts wrstart"><button class="opt primary" data-act="start" ${at}>Start</button></div>
+    ${meta.autoBought ? `<div class="wrrow"><div class="opts fieldbtns"><button class="opt" data-act="autoup" ${at}>Auto upgrades: ${meta.autoUp ? 'On' : 'Off'}</button></div></div>` : ''}
     ${curseOpen() ? `<div class="wrrow"><div class="opts fieldbtns"><button class="opt" data-act="curse" ${at}>Curse: ${meta.curse ? meta.curse : 'none'}</button><button class="opt" data-act="challenge" ${at}>Challenge: ${c ? c.name : 'none'}</button></div>
       <p class="help">${curseLine()}${c ? ' ' + challengeLine() : ''}</p></div>` : ''}
     <div class="wrrow"><h3 class="side">Supplies for this run</h3><div class="opts fieldbtns">${Object.keys(SUPPLIES).map(k => `<button class="opt" data-act="wrsupply" data-k="${k}" ${at} ${meta.gold < SUPPLIES[k].cost ? 'disabled' : ''}>${SUPPLIES[k].name}: ${SUPPLIES[k].cost}</button>`).join('')}</div>
@@ -5949,10 +5957,13 @@ function armHead(tab, sub) { return `<h2>Armoury</h2>${tabRow('armoury', armTabs
 const armBack = '<button class="opt" data-act="title" data-back>Back</button>';
 function armFocus(i) { sel = i >= 0 ? i : Math.max(0, opts().findIndex(b => !b.dataset.tab)); highlight(); }
 function showQuarter() { showSupplies(); }
+const AUTO_COST = 1500;   // auto upgrades, bought once (Jon, 10 December 2026)
 function showSupplies(focus) {
   const s = meta.supplies || {}, ks = Object.keys(SUPPLIES);
   showMenu(`${armHead('supplies', 'Bought now, used up by your next run (you can also buy them before a run, in the war room).')}
-    <div class="opts set">${ks.map(k => `<button class="opt" data-act="supply" data-k="${k}" ${meta.gold < SUPPLIES[k].cost ? 'disabled' : ''}>${SUPPLIES[k].name}: ${SUPPLIES[k].cost} gold (${s[k] || 0} ready)</button>`).join('')}
+    <div class="opts set">${ks.map(k => `<button class="opt" data-act="supply" data-k="${k}" ${meta.gold < SUPPLIES[k].cost ? 'disabled' : ''}>${SUPPLIES[k].name}: ${SUPPLIES[k].cost} gold (${s[k] || 0} ready)</button>`).join('')}</div>
+    <p class="sub">Auto upgrades pick your level-up cards for you, at random. Bought once; switch it on or off in the war room.</p>
+    <div class="opts set"><button class="opt" data-act="buyauto" data-k="auto" ${meta.autoBought || meta.gold < AUTO_COST ? 'disabled' : ''}>${meta.autoBought ? 'Auto upgrades: bought' : `Auto upgrades: ${AUTO_COST} gold`}</button>
     ${armBack}</div>`);
   armFocus(focus ? opts().findIndex(b => b.dataset.k === focus) : -1);
 }
@@ -5997,17 +6008,29 @@ function buyUp(id) {
   if (up(id) >= UPGRADES[id].max || meta.gold < c) return;
   meta.gold -= c; meta.spent += c; spend(c); meta.ups[id] = up(id) + 1; saveMeta(); sfx('s_buy', 0);
 }
+// What an upgrade gives at a rank, from its description ("+5% damage" at rank 3 is "+15% damage").
+function upEffect(U, r) {
+  const m = /^(\+?)(\d+(?:\.\d+)?)(%?)(.*)$/.exec(U.desc); if (!m || U.max < 2) return U.desc;
+  const v = Math.round(parseFloat(m[2]) * r * 10) / 10; return `${m[1]}${v}${m[3]}${m[4].split(':')[0]}`;   // Exile's long description stops at its colon
+}
 function showShop(focus) {
   // Upgrades as a list with details beside it (as hero select and the Book of War): choose one, then choose it again to buy.
   const ids = Object.keys(UPGRADES).filter(id => !UPGRADES[id].late || armouryFull());
+  // Each row (0.37.0, Jon: hard to tell what's bought): the upgrade's icon, a pip per rank (filled when bought), and the
+  // next rank's price on the right (grey when you can't afford it yet), or MAX once it's complete.
+  const pips = (r, n) => `<span class="lv pips" aria-label="${r} of ${n}">${Array.from({ length: n }, (_, k) => `<i${k < r ? ' class="on"' : ''}></i>`).join('')}</span>`;
   const cards = ids.map(id => {
-    const U = UPGRADES[id], r = up(id), maxed = r >= U.max, c = upCost(id);
-    return `<div class="bookcard" data-id="${id}"${maxed || meta.gold < c ? ' data-off="1"' : ''}><div class="chead"><span class="ctitle"><span class="nm">${U.name}</span><span class="lv">${r} of ${U.max}</span></span></div>
-      <div class="ds">${U.desc}${U.max > 1 ? ' per rank' : ''}.</div>
-      <div class="ds ${maxed ? 'new' : 'chestgold'}">${maxed ? 'Fully upgraded' : `Next rank: ${c} gold${meta.gold < c ? ' (not enough gold)' : '. Choose again to buy.'}`}</div></div>`;
+    const U = UPGRADES[id], r = up(id), maxed = r >= U.max, c = upCost(id), now = upEffect(U, r), next = upEffect(U, r + 1);
+    return `<div class="bookcard" data-id="${id}"${maxed ? ' data-off="1"' : ''}><div class="chead">${upIcon(id)}<span class="ctitle"><span class="nm">${U.name}</span>${pips(r, U.max)}</span><span class="uprice${maxed ? ' max' : meta.gold < c ? ' short' : ''}">${maxed ? 'MAX' : c}</span></div>
+      <div class="ds">${U.max > 1 ? U.desc.replace(/^([^:]*)(:|$)/, '$1 per rank$2') : U.desc}.</div>
+      ${r && U.max > 1 ? `<div class="ds">Now: ${now}.</div>` : ''}
+      <div class="ds ${maxed ? 'new' : 'chestgold'}">${maxed ? 'Fully upgraded.' : `${U.max > 1 ? `Next: ${next}, for` : 'Costs'} ${c} gold. ${meta.gold < c ? `You need ${c - meta.gold} more.` : 'Choose again to buy.'}`}</div></div>`;
   }).join('');
-  showMenu(`${armHead('upgrades', `Permanent upgrades (${meta.earned || 0} gold earned and ${meta.used || 0} spent in all).${meta.prestige ? ` Prestige ${meta.prestige}: ${Math.round(PRESTIGE.gold * Math.min(PRESTIGE.max, meta.prestige) * 100)}% more gold.` : ''}`)}
+  const got = ids.reduce((a, id) => a + Math.min(up(id), UPGRADES[id].max), 0), all = ids.reduce((a, id) => a + UPGRADES[id].max, 0);
+  showMenu(`${armHead('upgrades', `${got} of ${all} ranks bought.${meta.prestige ? ` Prestige ${meta.prestige}: ${Math.round(PRESTIGE.gold * Math.min(PRESTIGE.max, meta.prestige) * 100)}% more gold.` : ''}`)}
+    <div class="armbar" aria-hidden="true"><i style="width:${Math.round(got / all * 100)}%"></i></div>
     <div class="bookgrid">${cards}</div>
+    <p class="help armtally">All time: ${(meta.earned || 0).toLocaleString('en-GB')} gold earned, ${(meta.used || 0).toLocaleString('en-GB')} spent.</p>
     <div class="opts" style="margin-top:10px"><button class="opt" data-act="refund" ${meta.spent ? '' : 'disabled'}>Refund all (${meta.spent} gold)</button>${armBack}</div>`);
   overlay.querySelector('.panel').classList.add('wide', 'arm');
   bookWiki('buy', true); fitPanel();
@@ -6200,6 +6223,17 @@ Object.assign(ITEM_ICONS, {
 });
 const iconKey = (kind, id) => { let k = kind + ':' + id; if (kind === 'w' && (WEAPONS[id] && WEAPONS[id].union || G && G.weapons[id] && G.weapons[id].evo)) k = 'e:' + id; return curSide() === 'Horde' && ITEM_ICONS[k + '.orc'] != null ? k + '.orc' : k; };
 const iconUrls = {};
+// Armoury upgrades (0.37.0): the matching passive's icon where there is one, otherwise icons nothing else uses (kept out
+// of ITEM_ICONS, which the icon audit checks: a gold mine for Greed, the hammer for Growth, the circling arrows for
+// Fortune's rerolls, the forbidden sign for Exile, the returning arc for Revival).
+const UP_ICON_IX = { 'u:growth': 87, 'u:greed': 38, 'u:reroll': 178, 'u:reroll.orc': 179, 'u:banish': 91, 'u:revival': 182, 'u:headstart': 154, 'u:secondwind': 183 };
+const UP_ICON_P = { might: 'might', armour: 'armour', maxhp: 'vitality', regen: 'heal', magnet: 'magnet', speed: 'boots', haste: 'haste' };
+function upIcon(id) {
+  if (UP_ICON_P[id]) return itemIcon('p', UP_ICON_P[id]);
+  const k = curSide() === 'Horde' && UP_ICON_IX['u:' + id + '.orc'] != null ? 'u:' + id + '.orc' : 'u:' + id, c = A.icons && A.icons[k]; if (!c) return '';
+  if (!iconUrls[k]) iconUrls[k] = c.toDataURL();
+  return `<img class="cicon" src="${iconUrls[k]}" alt="">`;
+}
 function itemIcon(kind, id) {
   const key = iconKey(kind, id), c = A.icons && A.icons[key]; if (!c) return '';
   if (!iconUrls[key]) iconUrls[key] = c.toDataURL();
@@ -6247,7 +6281,23 @@ function itemInfo(c) {
   return { nm: 'Sack of gold', ds: 'Gain 50 gold.', lv: '<span class="lv">Everything is maxed</span>' };
 }
 const levelSnd = () => G && G.HD.side === 'Horde' && A.sbuf.s_level_orc ? 's_level_orc' : 's_level';
+// Auto upgrades (0.37.0, Jon): bought once in the Armoury, switched on in the war room. Each level-up takes one of the
+// offered cards at random, never a pact, with no pause; a note at the top says what it took. Chests open as normal.
+function autoLevelUp() {
+  G.pending--; if (!heroVoice('any')) sfx(levelSnd(), 0);
+  const offer = choices(), pool = offer.filter(c => c.kind !== 'c'), c = pool[Math.floor(Math.random() * pool.length)];
+  if (G.log) G.log.picks.push([Math.round(G.t), G.hero.level, offer.map(o => o.id).join(','), c ? c.id : 'skip']);
+  if (c) {
+    const { nm } = itemInfo(c); addItem(c.kind, c.id); if (c.kind === 'gold') G.gold += 50;
+    const n = c.kind === 'w' ? G.weapons[c.id] && G.weapons[c.id].lvl : c.kind === 'p' ? G.passives[c.id] : 0;
+    banner(`Auto: ${nm}${n > 1 ? ' ' + n : ''}`, A.icons && A.icons[iconKey(c.kind, c.id)]);
+  } else G.hero.hp = Math.min(G.hero.maxHp, G.hero.hp + G.hero.maxHp * 0.1);
+  if (G.chestQueue.length) openChest(G.chestQueue.shift());
+  else if (G.pending > 0) autoLevelUp();
+  else if (G.state !== 'play') { hideMenu(); G.state = 'play'; showHudBtns(true); }   // after a chest
+}
 function openLevelUp(reroll, keep) {
+  if (G.auto && !reroll) return autoLevelUp();
   G.state = 'levelup'; if (!reroll) G.pending--; joy = null; showHudBtns(false); G.banishing = false;
   if (!reroll) guardMenu(MENU_LOCK);
   if (!reroll && !heroVoice('any')) sfx(levelSnd(), 0);   // a random line from the hero, or the jingle if no voices were imported
@@ -6850,7 +6900,7 @@ async function boot() {
 // Keep a copy for playing offline when served from the web (GitHub Pages) or the test server.
 if ('serviceWorker' in navigator && /(^|\.)github\.io$|^localhost$/.test(location.hostname))
   navigator.serviceWorker.register('sw.js').catch(() => {});
-window.__tos = { fieldEarned, openEarnedFields, showWarRoom, showUnlock, showEnd, recentStrip, showQuarter, mstat, queueRunLog, sendRunLogs, showInbox, newLogs, showShop, showWardrobe, showSupplies, showMusicRoom, showPrestige, armouryFull, LOOKS, CHALLENGES, SUPPLIES, BIND, bindTo, keyFor, padFor, showControls, get bindWait() { return bindWait; }, findMain, ICON_ENTRY, frameImage, moveDir, padHints, showHudBtns, cfg, resize, tacoPx, tacoOn, applyTaco, showTacoFit, viewH, recalc, fire, addItem, openLevelUp, weaponStats, evoStats, WEAPON_UNLOCKS, FAV, PACTS, PACT, RARE, NEW_W, unionable, forgeUnion, weaponOpen, unlockWeapons, fireNew, pmax, favOf, offerable, wTag, cardMeta, sheep, nameFor, get G() { return G; }, DB, md, packState, packLater, PACK, showSettings, musicSource, midiHas, midiSong, ensureAudio, playlistFor, LEVELS_IDS: () => LEVELS.map(l => l.id), tileSkin, hasFoe, pickType, NEWFOES, UNIF_ONLY, UNIF_ART, unif, unifSprite, UPGRADE_ROLES, upgradeArt, rebuildSprites, get A() { return A; }, SPIRE, spireWeak, wallRing, FINALS, SPACE, drawSpace, runLogCode, addGold, hpCol, voiceLines, voiceNote, ACH, CURSE, curseOpen, checkAchievements, P_, addMark, PERF, perfFrame, nextUp, loadTileset, WALL, WALL_SHAPE, wallRing, solidAt, GRACE, graceFor, updateHomeIcon, setHomeIcon: v => { HOME_ICON = v; }, livingBosses, tip, TIPS, PORTAL, portalPos, updatePortal, AMBUSH, updateAmbush, rebuildSprites, LEVELS, shipCells, shipAt, EARLY, BOSSFIGHT, BOSS_K, upCost, showTitle, catchUpUnlocks, newRun, update, A, Core, hitEnemy, spawnEnemy, cfg, SPEEDS, SPEED_NAMES, MUSIC, MENU_MUSIC, mu, loadTrack, playMusic, meta, terrainChunk, footBlocked, flowDir, FLOW, nearestLand, washAshore, PRISON, isPrisoner, BOAT, seaAt, boatFits, landNear, tryBoard, moveBoat, hurtBoat, setupBoats, deathRecap, srcName, RECAP, revealPrisoners, setupFortress, freePrisoner, isFortCamp, recordProgress, buyHero, nextUp, heroDetails, render, importFromHandle, findInstall, installPaths, usePowerup, POWERUPS, UPGRADES, endRun, get runs() { return runs; }, saveRun, continueRun, makeSaveCode, readSaveCode, unpackTrack, musicWorker, showBook, resetProgress, openLab, showImport, loadFiles, loadPack, isDemoMain, PACK, AUTO_ROLES, MPQ_SOUNDS, levelOpen, showLevels, showSaveCode, heroOpen, buyHero, HERO_UNLOCKS, START_HEROES, recordProgress, nextUp, showChoose, HERO_UNLOCKS, UPGRADE, upShare, TEAM, STRETCH, MID, PACE, ECON, showRunLog, runLogCode, HEROES, SECRET, LABOUR, rosterDone, revealSecret, setSafe: v => { safeOverride = v; resize(); }, get SAFE() { return SAFE; }, get VIEW() { return { W, H, SCALE }; }, fitStage, showAbout, runBreakdown, OPT_DEFS, LATE, FINAL, BOSS_HIT, BOSSES, BOSS_POOL, FINALS, FOES, spawnBoss, upCost, EVOS, evolve, evolvable, openChest, snapRun, pauseRun, choices, pickCard, drawFromBag, iconKey, ITEM_ICONS, WEAPONS, PASSIVES, MAX_LVL };
+window.__tos = { autoLevelUp, AUTO_COST, upEffect, fieldEarned, openEarnedFields, showWarRoom, showUnlock, showEnd, recentStrip, showQuarter, mstat, queueRunLog, sendRunLogs, showInbox, newLogs, showShop, showWardrobe, showSupplies, showMusicRoom, showPrestige, armouryFull, LOOKS, CHALLENGES, SUPPLIES, BIND, bindTo, keyFor, padFor, showControls, get bindWait() { return bindWait; }, findMain, ICON_ENTRY, frameImage, moveDir, padHints, showHudBtns, cfg, resize, tacoPx, tacoOn, applyTaco, showTacoFit, viewH, recalc, fire, addItem, openLevelUp, weaponStats, evoStats, WEAPON_UNLOCKS, FAV, PACTS, PACT, RARE, NEW_W, unionable, forgeUnion, weaponOpen, unlockWeapons, fireNew, pmax, favOf, offerable, wTag, cardMeta, sheep, nameFor, get G() { return G; }, DB, md, packState, packLater, PACK, showSettings, musicSource, midiHas, midiSong, ensureAudio, playlistFor, LEVELS_IDS: () => LEVELS.map(l => l.id), tileSkin, hasFoe, pickType, NEWFOES, UNIF_ONLY, UNIF_ART, unif, unifSprite, UPGRADE_ROLES, upgradeArt, rebuildSprites, get A() { return A; }, SPIRE, spireWeak, wallRing, FINALS, SPACE, drawSpace, runLogCode, addGold, hpCol, voiceLines, voiceNote, ACH, CURSE, curseOpen, checkAchievements, P_, addMark, PERF, perfFrame, nextUp, loadTileset, WALL, WALL_SHAPE, wallRing, solidAt, GRACE, graceFor, updateHomeIcon, setHomeIcon: v => { HOME_ICON = v; }, livingBosses, tip, TIPS, PORTAL, portalPos, updatePortal, AMBUSH, updateAmbush, rebuildSprites, LEVELS, shipCells, shipAt, EARLY, BOSSFIGHT, BOSS_K, upCost, showTitle, catchUpUnlocks, newRun, update, A, Core, hitEnemy, spawnEnemy, cfg, SPEEDS, SPEED_NAMES, MUSIC, MENU_MUSIC, mu, loadTrack, playMusic, meta, terrainChunk, footBlocked, flowDir, FLOW, nearestLand, washAshore, PRISON, isPrisoner, BOAT, seaAt, boatFits, landNear, tryBoard, moveBoat, hurtBoat, setupBoats, deathRecap, srcName, RECAP, revealPrisoners, setupFortress, freePrisoner, isFortCamp, recordProgress, buyHero, nextUp, heroDetails, render, importFromHandle, findInstall, installPaths, usePowerup, POWERUPS, UPGRADES, endRun, get runs() { return runs; }, saveRun, continueRun, makeSaveCode, readSaveCode, unpackTrack, musicWorker, showBook, resetProgress, openLab, showImport, loadFiles, loadPack, isDemoMain, PACK, AUTO_ROLES, MPQ_SOUNDS, levelOpen, showLevels, showSaveCode, heroOpen, buyHero, HERO_UNLOCKS, START_HEROES, recordProgress, nextUp, showChoose, HERO_UNLOCKS, UPGRADE, upShare, TEAM, STRETCH, MID, PACE, ECON, showRunLog, runLogCode, HEROES, SECRET, LABOUR, rosterDone, revealSecret, setSafe: v => { safeOverride = v; resize(); }, get SAFE() { return SAFE; }, get VIEW() { return { W, H, SCALE }; }, fitStage, showAbout, runBreakdown, OPT_DEFS, LATE, FINAL, BOSS_HIT, BOSSES, BOSS_POOL, FINALS, FOES, spawnBoss, upCost, EVOS, evolve, evolvable, openChest, snapRun, pauseRun, choices, pickCard, drawFromBag, iconKey, ITEM_ICONS, WEAPONS, PASSIVES, MAX_LVL };
 boot();
 })();
 </script>
