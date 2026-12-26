@@ -1,0 +1,13 @@
+{
+  "name": "tides-of-survival-desktop",
+  "productName": "Tides of Survival",
+  "version": "0.0.0",
+  "description": "Tides of Survival as a desktop app: the web game served from its own folder, so it plays offline.",
+  "main": "main.js",
+  "private": true,
+  "author": "CaptMurdock",
+  "devDependencies": {
+    "@electron/packager": "^18.3.6",
+    "electron": "^33.2.0"
+  }
+}

@@ -1,0 +1,75 @@
+# Builds the desktop apps (Windows, Mac, Linux) whenever a new version is published here, and uploads them to itch.io
+# as the downloads of https://captmurdock.itch.io/tides-of-survival (channels windows, mac and linux).
+# The source is desktop/ in the private repo (main.js, package.json); `npm run deploy` there copies it and this file here.
+# It uses the same BUTLER_API_KEY secret as itch.yml.
+name: Desktop apps
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, platform: linux, arch: x64, channel: linux }
+          - { os: windows-latest, platform: win32, arch: x64, channel: windows }
+          - { os: macos-latest, platform: darwin, arch: universal, channel: mac }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Put the game in the app
+        run: mkdir desktop/app && cp -r index.html sw.js manifest.webmanifest icons pack desktop/app/
+      - name: Install
+        working-directory: desktop
+        run: npm ci --no-audit --no-fund
+      - name: Check it starts (Linux)
+        if: matrix.channel == 'linux'
+        working-directory: desktop
+        run: |
+          out=$(TOS_SMOKE=1 timeout 120 xvfb-run -a npx electron --no-sandbox . 2>&1 | grep -a "SMOKE " || true)
+          echo "$out"; echo "$out" | grep -q '"ok":true'
+      - name: Package
+        working-directory: desktop
+        run: |
+          VER=$(grep -o "const VERSION = '[0-9.]*'" ../index.html | grep -o "[0-9][0-9.]*")
+          npx @electron/packager . "Tides of Survival" --platform=${{ matrix.platform }} --arch=${{ matrix.arch }} --out=../dist --overwrite --app-version="$VER" --ignore="^/node_modules/(electron|@electron)" --ignore="^/package-lock.json"
+          ls ../dist
+      - name: Keep file permissions in the upload
+        run: tar -C dist -czf app-${{ matrix.channel }}.tgz .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-${{ matrix.channel }}
+          path: app-${{ matrix.channel }}.tgz
+          retention-days: 3
+  itch:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+      ITCH_GAME: captmurdock/tides-of-survival
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check setup
+        run: if [ -z "$BUTLER_API_KEY" ]; then echo "::error::No BUTLER_API_KEY repository secret, so nothing was uploaded to itch.io."; exit 1; fi
+      - uses: actions/download-artifact@v4
+        with:
+          path: apps
+      - name: Install butler
+        run: |
+          curl -sSL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q butler.zip -d butler && chmod +x butler/butler && ./butler/butler -V
+      - name: Push to itch.io
+        run: |
+          VER="$(grep -o "const VERSION = '[0-9.]*'" index.html | grep -o "[0-9][0-9.]*")-$(git rev-parse --short HEAD)"
+          for ch in linux windows mac; do
+            mkdir -p "up/$ch" && tar -xzf "apps/app-$ch/app-$ch.tgz" -C "up/$ch"
+            ./butler/butler push "up/$ch"/* "$ITCH_GAME:$ch" --userversion "$VER"
+          done
